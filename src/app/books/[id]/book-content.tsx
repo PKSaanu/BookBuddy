@@ -319,6 +319,7 @@ export default function BookContent({
             <CurationList 
               vocab={vocab as any} 
               bookId={book.id} 
+              totalPages={effectiveTotalPages}
             />
           </div>
         </div>

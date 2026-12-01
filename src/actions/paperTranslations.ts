@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import {
   getPaperById,
   upsertPaperTranslation,
+  updatePaperTranslationPage as updatePaperTranslationPageQuery,
   deletePaperTranslation,
   getLatestPaperTranslations,
 } from '@/db/queries';
@@ -47,6 +48,47 @@ export async function saveTranslation(
   } catch (error) {
     console.error('Failed to save paper translation:', error);
     return { error: 'Failed to save translation' };
+  }
+}
+
+export async function updateTranslationPage(
+  id: string,
+  paperId: string,
+  pageNumber: number
+) {
+  const session = await getSession();
+  if (!session?.id) return { error: 'Unauthorized' };
+
+  if (!Number.isInteger(pageNumber) || pageNumber <= 0) {
+    return { error: 'Please enter a valid page number (1 or higher).' };
+  }
+
+  try {
+    const paper = await getPaperById(paperId, session.id as string);
+    if (!paper) {
+      return { error: 'Paper not found or unauthorized' };
+    }
+
+    const effectiveTotalPages =
+      paper.totalPages ||
+      (paper.pdfPageCount ? Math.max(1, paper.pdfPageCount - (paper.pdfPageOffset || 0)) : null);
+
+    if (effectiveTotalPages && pageNumber > effectiveTotalPages) {
+      return { error: `Page number cannot exceed total page count of ${effectiveTotalPages}.` };
+    }
+
+    const updated = await updatePaperTranslationPageQuery(id, paperId, session.id as string, pageNumber);
+    if (!updated) {
+      return { error: 'Translation entry not found.' };
+    }
+
+    revalidatePath(`/papers/${paperId}`);
+    revalidatePath('/library');
+    revalidatePath('/dashboard');
+    return { success: true, translation: updated };
+  } catch (error) {
+    console.error('Failed to update paper translation page:', error);
+    return { error: 'Failed to update page number.' };
   }
 }
 

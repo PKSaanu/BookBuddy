@@ -314,6 +314,7 @@ export default function PaperContent({
             <CurationList 
               vocab={vocab as any} 
               paperId={paper.id} 
+              totalPages={effectiveTotalPages}
             />
           </div>
         </div>

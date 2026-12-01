@@ -119,6 +119,26 @@ export async function upsertBookTranslation(data: {
   return { translation: inserted, isUpdate: false, alreadyExists: false };
 }
 
+export async function updateBookTranslationPage(
+  id: string,
+  bookId: string,
+  userId: string,
+  pageNumber: number
+) {
+  const [updated] = await db
+    .update(translations)
+    .set({ pageNumber })
+    .where(
+      and(
+        eq(translations.id, id),
+        eq(translations.bookId, bookId),
+        eq(translations.userId, userId)
+      )
+    )
+    .returning();
+  return updated || null;
+}
+
 export async function deleteBookTranslation(
   id: string,
   bookId: string,
@@ -178,6 +198,26 @@ export async function upsertPaperTranslation(data: {
     })
     .returning();
   return { translation: inserted, isUpdate: false, alreadyExists: false };
+}
+
+export async function updatePaperTranslationPage(
+  id: string,
+  paperId: string,
+  userId: string,
+  pageNumber: number
+) {
+  const [updated] = await db
+    .update(paperTranslations)
+    .set({ pageNumber })
+    .where(
+      and(
+        eq(paperTranslations.id, id),
+        eq(paperTranslations.paperId, paperId),
+        eq(paperTranslations.userId, userId)
+      )
+    )
+    .returning();
+  return updated || null;
 }
 
 export async function deletePaperTranslation(

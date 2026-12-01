@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import {
   getBookById,
   upsertBookTranslation,
+  updateBookTranslationPage as updateBookTranslationPageQuery,
   deleteBookTranslation,
   getLatestBookTranslations,
 } from '@/db/queries';
@@ -52,6 +53,47 @@ export async function saveTranslation(
   } catch (error) {
     console.error('Failed to save translation:', error);
     return { error: 'Failed to save translation' };
+  }
+}
+
+export async function updateTranslationPage(
+  id: string,
+  bookId: string,
+  pageNumber: number
+) {
+  const session = await getSession();
+  if (!session?.id) return { error: 'Unauthorized' };
+
+  if (!Number.isInteger(pageNumber) || pageNumber <= 0) {
+    return { error: 'Please enter a valid page number (1 or higher).' };
+  }
+
+  try {
+    const book = await getBookById(bookId, session.id as string);
+    if (!book) {
+      return { error: 'Book not found or unauthorized' };
+    }
+
+    const effectiveTotalPages =
+      book.totalPages ||
+      (book.pdfPageCount ? Math.max(1, book.pdfPageCount - (book.pdfPageOffset || 0)) : null);
+
+    if (effectiveTotalPages && pageNumber > effectiveTotalPages) {
+      return { error: `Page number cannot exceed total page count of ${effectiveTotalPages}.` };
+    }
+
+    const updated = await updateBookTranslationPageQuery(id, bookId, session.id as string, pageNumber);
+    if (!updated) {
+      return { error: 'Translation entry not found.' };
+    }
+
+    revalidatePath(`/books/${bookId}`);
+    revalidatePath('/library');
+    revalidatePath('/dashboard');
+    return { success: true, translation: updated };
+  } catch (error) {
+    console.error('Failed to update translation page:', error);
+    return { error: 'Failed to update page number.' };
   }
 }
 

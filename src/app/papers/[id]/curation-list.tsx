@@ -1,12 +1,15 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { PronunciationButton } from './pronunciation-button';
 import { DeleteTranslationButton } from './delete-button';
+import { updateTranslationPage } from '@/actions/paperTranslations';
 import { IconSearch, IconChevronLeft, IconChevronRight, IconArrowUp, IconX, IconCards, IconChevronDown, IconLoader } from '@tabler/icons-react';
 import FlashcardsModal from '@/components/flashcards-modal';
 import DictionaryMeaningCard from '@/components/dictionary-meaning-card';
 import Pagination from '@/components/pagination';
+import InlinePageEditor from '@/components/inline-page-editor';
 import { EnglishDictionaryData, AlternativeMeaningEntry } from '@/types/dictionary';
 
 interface Translation {
@@ -27,11 +30,15 @@ interface DictionaryCacheItem {
 
 export default function CurationList({ 
     vocab, 
-    paperId
+    paperId,
+    totalPages: maxPaperPages,
 }: { 
     vocab: Translation[], 
-    paperId: string
+    paperId: string,
+    totalPages?: number | null,
 }) {
+    const router = useRouter();
+    const [localVocab, setLocalVocab] = useState<Translation[]>(vocab);
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [showGoToTop, setShowGoToTop] = useState(false);
@@ -40,6 +47,23 @@ export default function CurationList({
     const [dictCache, setDictCache] = useState<Record<string, DictionaryCacheItem>>({});
     const curationTopRef = useRef<HTMLDivElement>(null);
     const itemsPerPage = 10;
+
+    useEffect(() => {
+        setLocalVocab(vocab);
+    }, [vocab]);
+
+    const handlePageUpdate = async (entryId: string, newPage: number) => {
+        const res = await updateTranslationPage(entryId, paperId, newPage);
+        if (res.success) {
+            setLocalVocab((prev) =>
+                prev
+                    .map((item) => (item.id === entryId ? { ...item, pageNumber: newPage } : item))
+                    .sort((a, b) => (b.pageNumber || 0) - (a.pageNumber || 0))
+            );
+            router.refresh();
+        }
+        return res;
+    };
 
     const toggleExpand = async (entry: Translation) => {
         const isCurrentlyExpanded = expandedIds.has(entry.id);
@@ -101,13 +125,13 @@ export default function CurationList({
     };
 
     const filteredVocab = useMemo(() => {
-        if (!searchQuery.trim()) return vocab;
+        if (!searchQuery.trim()) return localVocab;
         const query = searchQuery.toLowerCase();
-        return vocab.filter(entry =>
+        return localVocab.filter(entry =>
             entry.originalText.toLowerCase().includes(query) ||
             entry.translatedText.toLowerCase().includes(query)
         );
-    }, [vocab, searchQuery]);
+    }, [localVocab, searchQuery]);
 
     useEffect(() => {
         const scrollContainer = document.getElementById('book-content-scroll') || document.getElementById('paper-content-scroll');
@@ -178,7 +202,7 @@ export default function CurationList({
         }, 40);
     };
 
-    if (vocab.length === 0) {
+    if (localVocab.length === 0) {
         return (
             <div className="bg-transparent border border-dashed border-slate-200 rounded-[24px] p-20 text-center">
                 <p className="text-slate-400 font-serif italic text-xl">&ldquo;This curation is currently unwritten. Decipher your first sentence above.&rdquo;</p>
@@ -298,11 +322,17 @@ export default function CurationList({
                                                         </div>
                                                     </div>
 
-                                                    {/* Footer info: Language tag + Expand/Collapse indicator */}
-                                                    <div className="flex items-center gap-3 mt-2.5">
+                                                    {/* Footer info: Language tag + Page Editor + Expand/Collapse indicator */}
+                                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-2.5">
                                                         <span className="text-[9px] font-bold font-sans uppercase tracking-[0.2em] text-slate-400">
                                                             {entry.language} Translation
                                                         </span>
+                                                        <span className="text-slate-300">•</span>
+                                                        <InlinePageEditor
+                                                            pageNumber={entry.pageNumber}
+                                                            maxPages={maxPaperPages}
+                                                            onSave={(newPage) => handlePageUpdate(entry.id, newPage)}
+                                                        />
                                                         <span className="text-slate-300">•</span>
                                                         <span className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold transition-colors ${
                                                             isExpanded ? 'text-[#10175b]' : 'text-slate-400 group-hover:text-[#10175b]'
