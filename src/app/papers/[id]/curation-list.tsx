@@ -224,7 +224,7 @@ export default function CurationList({
                         value={searchQuery}
                         onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                         placeholder="Search in your curation..."
-                        className="w-full pl-12 pr-10 py-3.5 bg-white border border-slate-200 rounded-[18px] focus:outline-none focus:ring-4 focus:ring-slate-50 focus:border-[#10175b] transition-all text-sm font-medium text-[#10175b] placeholder:text-slate-300 shadow-sm"
+                        className="w-full pl-12 pr-10 py-3.5 bg-white border border-slate-200 rounded-[18px] focus:outline-none focus:ring-4 focus:ring-slate-50 focus:border-[#10175b] transition-all text-base sm:text-sm font-medium text-[#10175b] placeholder:text-slate-300 shadow-sm"
                     />
                     {searchQuery && (
                         <button onClick={() => setSearchQuery('')} className="absolute inset-y-0 right-5 flex items-center text-slate-300 hover:text-slate-500">

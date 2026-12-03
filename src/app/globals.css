@@ -18,12 +18,27 @@
   }
 }
 
+html,
+body {
+  overscroll-behavior-y: contain;
+  touch-action: manipulation;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* IE and older Edge */
+}
+
+/* Prevent iOS Safari & mobile PWA auto-zoom when focusing inputs smaller than 16px */
+@media screen and (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.text-xl):not(.text-2xl):not(.text-3xl),
+  select,
+  textarea:not(.text-xl):not(.text-2xl):not(.text-3xl) {
+    font-size: 16px !important;
+  }
 }
 
 body::-webkit-scrollbar {

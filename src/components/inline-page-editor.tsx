@@ -127,7 +127,7 @@ export default function InlinePageEditor({
             }
           }}
           placeholder="#"
-          className="w-12 text-xs font-bold text-[#10175b] bg-transparent focus:outline-none text-center"
+          className="w-14 sm:w-12 text-base sm:text-xs font-bold text-[#10175b] bg-transparent focus:outline-none text-center"
         />
       </div>
 
