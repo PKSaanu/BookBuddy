@@ -399,10 +399,12 @@ export default function CurationList({
                 onPageChange={handlePageChange} 
             />
 
-            {/* Go to Top */}
+            {/* Go to Top (Desktop / Tablet only - hidden on mobile to avoid overlapping action buttons) */}
             <button
+                type="button"
+                aria-label="Go to top"
                 onClick={scrollToTop}
-                className={`fixed bottom-10 right-10 p-4 bg-[#10175b] text-white rounded-full shadow-2xl transition-all duration-500 transform hover:scale-110 active:scale-95 z-50 ${showGoToTop ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'}`}
+                className={`hidden md:flex items-center justify-center fixed bottom-10 right-10 p-4 bg-[#10175b] text-white rounded-full shadow-2xl transition-all duration-500 transform hover:scale-110 active:scale-95 z-50 ${showGoToTop ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0 pointer-events-none'}`}
             >
                 <IconArrowUp size={20} strokeWidth={2.5} />
             </button>
