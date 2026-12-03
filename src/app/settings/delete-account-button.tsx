@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { IconTrash, IconLoader, IconAlertCircle } from '@tabler/icons-react';
 import { deleteAccount } from '@/actions/user';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/toast-provider';
 
 export function DeleteAccountButton() {
+  const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const router = useRouter();
@@ -26,7 +28,7 @@ export function DeleteAccountButton() {
     const result = await deleteAccount();
     
     if (result.error) {
-      alert(result.error);
+      toast.error(result.error, 'Account Deletion Failed');
       setIsDeleting(false);
     } else {
       document.body.style.overflow = '';

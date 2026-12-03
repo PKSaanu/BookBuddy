@@ -10,6 +10,7 @@ import { updatePaperProgress, removePaperFile, setPaperPdfPageOffset } from '@/a
 import MiniTranslator from './mini-translator';
 import PaperChat from './paper-chat';
 import { IconTrash } from '@tabler/icons-react';
+import { useToast } from '@/components/toast-provider';
 
 
 // Setting up the worker from CDN for reliability
@@ -49,8 +50,7 @@ export default function PdfReader({
   onFileRemoved,
   savedVocab
 }: PdfReaderProps) {
-
-
+  const { toast } = useToast();
   const [numPages, setNumPages] = useState<number | null>(null);
 
 
@@ -216,7 +216,7 @@ export default function PdfReader({
       onFileRemoved();
       onClose();
     } else {
-      alert(res.error || 'Failed to remove PDF');
+      toast.error(res.error || 'Failed to remove PDF', 'Removal Failed');
     }
   };
 

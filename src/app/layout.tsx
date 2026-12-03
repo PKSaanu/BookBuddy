@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import PwaRegister from "@/components/pwa-register";
+import { ToastProvider } from "@/components/toast-provider";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -49,7 +50,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${outfit.variable} ${playfair.variable} antialiased h-full`} suppressHydrationWarning>
       <body className="font-sans min-h-screen bg-[#F4F5F6] text-slate-800 selection:bg-[#0a0f44] selection:text-white flex flex-col relative overflow-x-hidden">
-        {children}
+        <ToastProvider>
+          {children}
+        </ToastProvider>
         <PwaRegister />
       </body>
     </html>

@@ -25,6 +25,7 @@ import {
 import { IconBooks, IconArrowsSort, IconCheck, IconLoader } from '@tabler/icons-react';
 import { AddBookHeaderButton } from '../dashboard/add-book-header-button';
 import { saveLibraryOrder } from '@/actions/books';
+import { useToast } from '@/components/toast-provider';
 import {
   LibraryItem,
   LibraryCardVisual,
@@ -56,6 +57,7 @@ export function LibraryClient({
   papers,
   combinedItems,
 }: LibraryClientProps) {
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<'book' | 'paper'>('book');
   const [isReorderMode, setIsReorderMode] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -144,9 +146,10 @@ export function LibraryClient({
         }, 2200);
       } else {
         setSaveStatus('error');
+        toast.error('Could not sync your custom shelf order. Please try again.', 'Sync Failed');
       }
     },
-    [itemsToDisplay, showTabs, activeTab]
+    [itemsToDisplay, showTabs, activeTab, toast]
   );
 
   const handleDragCancel = useCallback(() => {

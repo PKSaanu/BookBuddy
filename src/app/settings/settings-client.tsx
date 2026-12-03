@@ -4,6 +4,7 @@ import { useState, useTransition, useEffect } from 'react';
 import { updateLanguage, updateEmail, updatePassword, updateResearcherMode } from '@/actions/user';
 import { IconLoader, IconCheck } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/toast-provider';
 
 interface SettingsClientProps {
     initialEmail: string;
@@ -27,8 +28,7 @@ export default function SettingsClient({
     const [isPendingSecurity, startTransitionSecurity] = useTransition();
     const [isPendingResearcher, startTransitionResearcher] = useTransition();
     
-    const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', message: string} | null>(null);
-
+    const { toast } = useToast();
 
     const handleResearcherToggle = () => {
         const newValue = !isResearcher;
@@ -36,13 +36,14 @@ export default function SettingsClient({
         startTransitionResearcher(async () => {
             const res = await updateResearcherMode(newValue);
             if (res.error) {
-                setStatusMessage({ type: 'error', message: res.error });
+                toast.error(res.error, 'Could Not Update Mode');
             } else {
-                setStatusMessage({ 
-                    type: 'success', 
-                    message: newValue ? 'Researcher Mode Enabled' : 'Researcher Mode Disabled' 
-                });
-                setTimeout(() => setStatusMessage(null), 3000);
+                toast.success(
+                    newValue
+                        ? 'Academic Research collections & paper workflows are now active.'
+                        : 'Switched back to standard Bookshelf reading mode.',
+                    newValue ? 'Researcher Mode Enabled' : 'Researcher Mode Disabled'
+                );
             }
         });
     };
@@ -52,10 +53,12 @@ export default function SettingsClient({
         startTransitionLang(async () => {
             const res = await updateLanguage(lang);
             if (res.error) {
-                setStatusMessage({ type: 'error', message: res.error });
+                toast.error(res.error, 'Language Update Failed');
             } else {
-                setStatusMessage({ type: 'success', message: 'Language updated' });
-                setTimeout(() => setStatusMessage(null), 3000);
+                toast.success(
+                    `Future translations will default to ${lang}.`,
+                    'Preferred Language Saved'
+                );
             }
         });
     };
@@ -65,33 +68,25 @@ export default function SettingsClient({
         
         if (currentPassword && newPassword) {
             if (newPassword.length < 8) {
-                setStatusMessage({ type: 'error', message: 'Password must be at least 8 characters' });
+                toast.warning('New password must be at least 8 characters long.', 'Password Too Short');
                 return;
             }
             
             startTransitionSecurity(async () => {
                 const res = await updatePassword(currentPassword, newPassword);
                 if (res.error) {
-                    setStatusMessage({ type: 'error', message: res.error });
+                    toast.error(res.error, 'Password Update Failed');
                     return;
                 }
                 setCurrentPassword('');
                 setNewPassword('');
-                setStatusMessage({ type: 'success', message: 'Password updated successfully' });
-                setTimeout(() => setStatusMessage(null), 3000);
+                toast.success('Your account password has been updated securely.', 'Password Updated');
             });
         }
     };
 
     return (
         <>
-            {/* Status Notification */}
-            {statusMessage && (
-                <div className={`fixed top-4 right-4 left-4 sm:left-auto sm:top-10 sm:right-10 z-[200] max-w-sm sm:w-80 p-4 rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-10 ${statusMessage.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800'}`}>
-                    {statusMessage.type === 'success' ? <IconCheck size={20} className="text-emerald-500" /> : <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />}
-                    <p className="font-medium text-sm">{statusMessage.message}</p>
-                </div>
-            )}
 
             {/* Section 1: Preferred Translation */}
             <section className="bg-transparent">

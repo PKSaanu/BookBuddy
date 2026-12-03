@@ -14,6 +14,8 @@ import dynamic from 'next/dynamic';
 import BookChat from './book-chat';
 import ExportRibbon from '@/components/export-ribbon';
 import NearEndPrompt from '@/components/near-end-prompt';
+import FinishConfirmModal from '@/components/finish-confirm-modal';
+import { useToast } from '@/components/toast-provider';
 import { calculateReadingProgress } from '@/lib/progress';
 
 const PdfReader = dynamic(() => import('./pdf-reader'), { 
@@ -88,11 +90,12 @@ export default function BookContent({
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [localFileUrl, setLocalFileUrl] = useState(book.fileUrl);
+  const { toast } = useToast();
   const [localCurrentPage, setLocalCurrentPage] = useState(book.currentPage || 1);
   const [isUploading, setIsUploading] = useState(false);
   const [isTogglingCompleted, setIsTogglingCompleted] = useState(false);
+  const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
   const [isPromptDismissed, setIsPromptDismissed] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', message: string} | null>(null);
 
   const [selectedText, setSelectedText] = useState('');
   const [selectedPage, setSelectedPage] = useState<number | undefined>(undefined);
@@ -118,13 +121,12 @@ export default function BookContent({
         if (data.pdfPageCount) {
           setCurrentBook(prev => ({ ...prev, pdfPageCount: data.pdfPageCount }));
         }
+        toast.success('PDF uploaded and ready to read inside BookBuddy.', 'PDF Attached');
       } else {
-        setStatusMessage({ type: 'error', message: data.error || 'Upload failed' });
-        setTimeout(() => setStatusMessage(null), 5000);
+        toast.error(data.error || 'Could not upload your PDF file.', 'Upload Failed', 4500);
       }
-    } catch (err) {
-      setStatusMessage({ type: 'error', message: 'Upload failed' });
-      setTimeout(() => setStatusMessage(null), 5000);
+    } catch {
+      toast.error('Network error while uploading your PDF file.', 'Upload Failed', 4500);
     } finally {
       setIsUploading(false);
     }
@@ -138,9 +140,9 @@ export default function BookContent({
       setLocalFileUrl(null);
       setLocalCurrentPage(1);
       setCurrentBook(prev => ({ ...prev, pdfPageCount: null }));
+      toast.info('PDF removed from this book.', 'PDF Removed');
     } else {
-      setStatusMessage({ type: 'error', message: res.error || 'Failed to remove PDF' });
-      setTimeout(() => setStatusMessage(null), 5000);
+      toast.error(res.error || 'Failed to remove PDF.', 'Removal Failed', 4500);
     }
   };
 
@@ -171,14 +173,19 @@ export default function BookContent({
           isCompleted: targetState,
           completedAt: targetState ? new Date() : null,
         }));
-        setStatusMessage({
-          type: 'success',
-          message: targetState ? 'Book marked as finished!' : 'Book reopened for reading.',
-        });
-        setTimeout(() => setStatusMessage(null), 3500);
+        if (targetState) {
+          toast.success(
+            `Well done completing “${currentBook.title}”! Every word you gathered stays ready in your vault for spaced recall.`,
+            'Congratulations, Scholar!',
+            4200,
+            'trophy'
+          );
+        } else {
+          toast.info('Reopened so you can continue tracking new pages.', 'Reading Resumed', 3000);
+        }
+        setIsFinishModalOpen(false);
       } else {
-        setStatusMessage({ type: 'error', message: res.error || 'Failed to update status' });
-        setTimeout(() => setStatusMessage(null), 4000);
+        toast.error(res.error || 'Failed to update status.', 'Update Failed', 4000);
       }
     } finally {
       setIsTogglingCompleted(false);
@@ -203,17 +210,6 @@ export default function BookContent({
 
   return (
     <div className="flex h-[calc(100vh-80px)] md:h-screen w-full overflow-hidden relative">
-      {/* Status Notification */}
-      {statusMessage && (
-        <div className={`fixed top-4 right-4 left-4 sm:left-auto sm:top-10 sm:right-10 z-[200] max-w-sm sm:w-80 p-4 rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-10 ${statusMessage.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800'}`}>
-          {statusMessage.type === 'success' ? 
-            <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-white"><IconCheck size={14} strokeWidth={3} /></div> : 
-            <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
-          }
-          <p className="font-medium text-sm">{statusMessage.message}</p>
-        </div>
-      )}
-
       {/* Main Content Area */}
       <motion.div 
         id="book-content-scroll"
@@ -237,7 +233,7 @@ export default function BookContent({
             <DeleteBookButton bookId={book.id} bookTitle={currentBook.title} variant="ribbon" />
 
             <button
-              onClick={() => handleToggleCompleted()}
+              onClick={() => setIsFinishModalOpen(true)}
               disabled={isTogglingCompleted}
               title={currentBook.isCompleted ? 'Marked as Finished' : 'Mark as Finished'}
               className={`flex-1 flex items-center justify-center py-4 px-2 border-r border-white/10 transition-colors shrink-0 min-w-[54px] ${currentBook.isCompleted ? 'bg-emerald-600 text-white' : 'active:bg-white/10 text-white/80'}`}
@@ -524,6 +520,15 @@ export default function BookContent({
         )}
       </AnimatePresence>
 
+      <FinishConfirmModal
+        isOpen={isFinishModalOpen}
+        onClose={() => setIsFinishModalOpen(false)}
+        onConfirm={() => handleToggleCompleted()}
+        title={currentBook.title}
+        itemType="book"
+        isCompleted={Boolean(currentBook.isCompleted)}
+        isSubmitting={isTogglingCompleted}
+      />
     </div>
 
   );

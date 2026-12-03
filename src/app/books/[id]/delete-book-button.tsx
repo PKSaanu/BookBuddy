@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { IconTrash, IconLoader, IconAlertCircle } from '@tabler/icons-react';
 import { deleteBook } from '@/actions/books';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/toast-provider';
 
 export function DeleteBookButton({ bookId, bookTitle, variant = 'default' }: { bookId: string, bookTitle: string, variant?: 'default' | 'ribbon' }) {
+  const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const router = useRouter();
@@ -23,7 +25,7 @@ export function DeleteBookButton({ bookId, bookTitle, variant = 'default' }: { b
     const result = await deleteBook(bookId);
     
     if (result.error) {
-      alert(result.error);
+      toast.error(result.error, 'Delete Failed');
       setIsDeleting(false);
     } else {
       // Redirect immediately upon success

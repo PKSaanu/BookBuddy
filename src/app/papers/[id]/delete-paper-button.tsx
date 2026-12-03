@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { IconTrash, IconLoader, IconAlertCircle } from '@tabler/icons-react';
 import { deletePaper } from '@/actions/papers';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/toast-provider';
 
 export function DeletePaperButton({ paperId, paperTitle, variant = 'default' }: { paperId: string, paperTitle: string, variant?: 'default' | 'ribbon' }) {
+  const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const router = useRouter();
@@ -23,7 +25,7 @@ export function DeletePaperButton({ paperId, paperTitle, variant = 'default' }: 
     const result = await deletePaper(paperId);
     
     if (result.error) {
-      alert(result.error);
+      toast.error(result.error, 'Delete Failed');
       setIsDeleting(false);
     } else {
       // Redirect immediately upon success

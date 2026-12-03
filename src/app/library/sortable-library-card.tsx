@@ -84,7 +84,7 @@ export function LibraryCardVisual({
                 padding: 'clamp(3px, 2.5cqw, 7px) clamp(10px, 8.5cqw, 20px)',
                 borderWidth: 'clamp(1.5px, 1cqw, 2.5px)',
               }}
-              className="-rotate-12 border-red-600 bg-white/75 backdrop-blur-[2px] text-red-600 font-mono font-black uppercase tracking-[0.18em] rounded-sm whitespace-nowrap shadow-xs"
+              className="-rotate-12 border-red-600 bg-white/75 backdrop-blur-[1px] text-red-600 font-mono font-black uppercase tracking-[0.18em] rounded-sm whitespace-nowrap shadow-xs"
             >
               Finished
             </div>
