@@ -16,6 +16,8 @@ export async function getBookById(bookId: string, userId: string) {
       userId: books.userId,
       fileUrl: books.fileUrl,
       currentPage: books.currentPage,
+      isCompleted: books.isCompleted,
+      completedAt: books.completedAt,
       createdAt: books.createdAt,
       lastOpenedAt: books.lastOpenedAt,
     })
@@ -100,6 +102,22 @@ export async function deleteBook(bookId: string, userId: string) {
   await db
     .delete(books)
     .where(and(eq(books.id, bookId), eq(books.userId, userId)));
+}
+
+export async function toggleBookCompletion(
+  bookId: string,
+  userId: string,
+  isCompleted: boolean
+) {
+  const [updated] = await db
+    .update(books)
+    .set({
+      isCompleted,
+      completedAt: isCompleted ? new Date() : null,
+    })
+    .where(and(eq(books.id, bookId), eq(books.userId, userId)))
+    .returning();
+  return updated || null;
 }
 
 export async function updateBookCurrentPage(

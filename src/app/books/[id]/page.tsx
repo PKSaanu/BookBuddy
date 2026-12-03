@@ -2,6 +2,7 @@ import { getSession } from '@/lib/auth';
 import { redirect, notFound } from 'next/navigation';
 import LayoutWrapper from '@/components/layout-wrapper';
 import BookContent from './book-content';
+import { calculateReadingProgress } from '@/lib/progress';
 import {
   getBookById,
   getUserLanguagePreference,
@@ -30,7 +31,14 @@ export default async function BookPage({ params }: { params: { id: string } }) {
   }
 
   const maxPage = vocab.reduce((max, t) => Math.max(max, t.pageNumber || 0), 0);
-  const progressPercent = book.totalPages ? Math.round((maxPage / book.totalPages) * 100) : 0;
+  const { progressPercent } = calculateReadingProgress({
+    isCompleted: book.isCompleted,
+    totalPages: book.totalPages,
+    pdfPageCount: book.pdfPageCount,
+    pdfPageOffset: book.pdfPageOffset,
+    maxTranslatedPage: maxPage,
+    currentPage: book.currentPage,
+  });
 
   return (
     <LayoutWrapper disableScroll={true}>

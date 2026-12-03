@@ -13,6 +13,7 @@ import {
   updatePaperNotes as updatePaperNotesQuery,
   getPaperNotes as getPaperNotesQuery,
   updatePaperCurrentPage,
+  togglePaperCompletion as togglePaperCompletionQuery,
   clearPaperFile,
   touchPaperLastOpened,
 } from '@/db/queries';
@@ -147,6 +148,23 @@ export async function deletePaper(paperId: string) {
     return { success: true };
   } catch (error) {
     return { error: 'Failed to delete paper' };
+  }
+}
+
+export async function setPaperCompleted(paperId: string, isCompleted: boolean) {
+  const session = await getSession();
+  if (!session?.id) return { error: 'Unauthorized' };
+
+  try {
+    const updated = await togglePaperCompletionQuery(paperId, session.id as string, isCompleted);
+    if (!updated) return { error: 'Paper not found' };
+
+    revalidatePath(`/papers/${paperId}`);
+    revalidatePath('/library');
+    revalidatePath('/dashboard');
+    return { success: true, isCompleted: updated.isCompleted, completedAt: updated.completedAt };
+  } catch (error) {
+    return { error: 'Failed to update completion status' };
   }
 }
 

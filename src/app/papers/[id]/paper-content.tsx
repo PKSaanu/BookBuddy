@@ -2,17 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { IconNotes, IconChevronRight, IconTrash, IconArrowLeft, IconEdit, IconBook, IconLoader, IconFileUpload, IconMessageChatbot, IconChevronLeft, IconArrowsDiagonalMinimize2, IconCheck } from '@tabler/icons-react';
+import { IconNotes, IconChevronRight, IconTrash, IconArrowLeft, IconEdit, IconBook, IconLoader, IconFileUpload, IconMessageChatbot, IconChevronLeft, IconArrowsDiagonalMinimize2, IconCheck, IconCircleCheck } from '@tabler/icons-react';
 import Link from 'next/link';
 import TranslationPanel from './translation-panel';
 import CurationList from './curation-list';
 import PaperNotes from './paper-notes';
 import { DeletePaperButton } from './delete-paper-button';
 import { EditPaperModal } from './edit-paper-modal';
-import { getPaperNotes, removePaperFile, touchPaperAccess } from '@/actions/papers';
+import { getPaperNotes, removePaperFile, touchPaperAccess, setPaperCompleted } from '@/actions/papers';
 import dynamic from 'next/dynamic';
 import PaperChat from './paper-chat';
 import ExportRibbon from '@/components/export-ribbon';
+import NearEndPrompt from '@/components/near-end-prompt';
+import { calculateReadingProgress } from '@/lib/progress';
 
 const PdfReader = dynamic(() => import('./pdf-reader'), { 
   ssr: false,
@@ -39,6 +41,8 @@ interface PaperContentProps {
     userId: string;
     fileUrl?: string | null;
     currentPage?: number | null;
+    isCompleted?: boolean;
+    completedAt?: Date | null;
     createdAt: Date;
   };
   session: any;
@@ -75,6 +79,8 @@ export default function PaperContent({
   const [localFileUrl, setLocalFileUrl] = useState(paper.fileUrl);
   const [localCurrentPage, setLocalCurrentPage] = useState(paper.currentPage || 1);
   const [isUploading, setIsUploading] = useState(false);
+  const [isTogglingCompleted, setIsTogglingCompleted] = useState(false);
+  const [isPromptDismissed, setIsPromptDismissed] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{type: 'success' | 'error', message: string} | null>(null);
 
   const [selectedText, setSelectedText] = useState('');
@@ -143,14 +149,48 @@ export default function PaperContent({
     }
   };
 
-  // Re-calculate progress if paper details change
+  const handleToggleCompleted = async (nextCompleted?: boolean) => {
+    const targetState = typeof nextCompleted === 'boolean' ? nextCompleted : !currentPaper.isCompleted;
+    setIsTogglingCompleted(true);
+    try {
+      const res = await setPaperCompleted(paper.id, targetState);
+      if (res.success) {
+        setCurrentBook((prev) => ({
+          ...prev,
+          isCompleted: targetState,
+          completedAt: targetState ? new Date() : null,
+        }));
+        setStatusMessage({
+          type: 'success',
+          message: targetState ? 'Research marked as finished!' : 'Paper reopened for reading.',
+        });
+        setTimeout(() => setStatusMessage(null), 3500);
+      } else {
+        setStatusMessage({ type: 'error', message: res.error || 'Failed to update status' });
+        setTimeout(() => setStatusMessage(null), 4000);
+      }
+    } finally {
+      setIsTogglingCompleted(false);
+    }
+  };
+
+  // Re-calculate progress if paper details or completion state change
   const maxPage = vocab.reduce((max, t) => Math.max(max, t.pageNumber || 0), 0);
-  const effectiveTotalPages = currentPaper.totalPages || (currentPaper.pdfPageCount ? Math.max(1, currentPaper.pdfPageCount - (currentPaper.pdfPageOffset || 0)) : null);
-  const progressPercentValue = effectiveTotalPages 
-    ? Math.min(100, Math.round((maxPage / effectiveTotalPages) * 100)) 
-    : 0;
+  const {
+    effectiveTotalPages,
+    highestPage,
+    progressPercent: progressPercentValue,
+    isNearEnd,
+  } = calculateReadingProgress({
+    isCompleted: currentPaper.isCompleted,
+    totalPages: currentPaper.totalPages,
+    pdfPageCount: currentPaper.pdfPageCount,
+    pdfPageOffset: currentPaper.pdfPageOffset,
+    maxTranslatedPage: maxPage,
+    currentPage: localCurrentPage,
+  });
   
-  const showProgress = !!currentPaper.pdfPageCount;
+  const showProgress = Boolean(currentPaper.pdfPageCount || currentPaper.totalPages || currentPaper.isCompleted);
 
   return (
     <div className="flex h-[calc(100vh-80px)] md:h-screen w-full overflow-hidden relative">
@@ -186,9 +226,18 @@ export default function PaperContent({
             </button>
             
             <DeletePaperButton paperId={paper.id} paperTitle={currentPaper.title} variant="ribbon" />
+
+            <button
+              onClick={() => handleToggleCompleted()}
+              disabled={isTogglingCompleted}
+              title={currentPaper.isCompleted ? 'Marked as Finished' : 'Mark as Finished'}
+              className={`flex-1 flex items-center justify-center py-4 px-2 border-r border-white/10 transition-colors shrink-0 min-w-[54px] ${currentPaper.isCompleted ? 'bg-emerald-600 text-white' : 'active:bg-white/10 text-white/80'}`}
+            >
+              {isTogglingCompleted ? <IconLoader className="w-5 h-5 animate-spin" /> : <IconCircleCheck className="w-6 h-6" />}
+            </button>
             
             {showProgress && (
-              <div className="flex-1 flex items-center justify-center py-4 px-2 bg-[#0f766e] active:bg-[#0f766e]/90 transition-colors shrink-0 min-w-[64px]">
+              <div className="flex-1 flex items-center justify-center py-4 px-2 bg-[#0f766e] active:bg-[#0f766e]/90 transition-colors shrink-0 min-w-[54px]">
                 <span className="text-[14px] font-black">{progressPercentValue}%</span>
               </div>
             )}
@@ -232,6 +281,21 @@ export default function PaperContent({
                 </button>
                 
                 <DeletePaperButton paperId={paper.id} paperTitle={currentPaper.title} />
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleCompleted()}
+                  disabled={isTogglingCompleted}
+                  title={currentPaper.isCompleted ? 'Marked as finished — click to reopen' : 'Mark research as finished'}
+                  className={`inline-flex items-center gap-1.5 px-3 md:px-4 py-1.5 rounded-full text-[10px] md:text-[11px] font-black uppercase tracking-widest transition-all duration-300 border-2 shadow-sm cursor-pointer ${
+                    currentPaper.isCompleted
+                      ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-[#0f766e] hover:text-[#0f766e]'
+                  }`}
+                >
+                  {isTogglingCompleted ? <IconLoader className="w-3.5 h-3.5 animate-spin" /> : <IconCircleCheck className="w-3.5 h-3.5 md:w-4 md:h-4" />}
+                  <span>{currentPaper.isCompleted ? 'Finished' : 'Mark Finished'}</span>
+                </button>
                 
                 {showProgress && (
                   <div className="bg-[#0f766e] text-white text-[9px] md:text-[11px] font-bold tracking-[0.1em] uppercase px-3 md:px-4 py-1.5 rounded-full shadow-sm">
@@ -284,15 +348,30 @@ export default function PaperContent({
                   {currentPaper.author || 'Unknown Author'}
                 </p>
                 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                   <span className="hidden sm:inline text-slate-300 font-sans font-normal">•</span>
                   <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-[#10175b] bg-[#10175b]/5 sm:bg-transparent px-2 sm:px-0 py-0.5 sm:py-0 rounded-md">
-                    {currentPaper.pdfPageCount ? `${currentPaper.pdfPageCount} Total Pages` : 'Research Document'}
+                    {effectiveTotalPages ? `${effectiveTotalPages} Total Pages` : 'Research Document'}
                   </p>
+                  {currentPaper.isCompleted && (
+                    <span className="border border-red-600/70 text-red-700 bg-red-50/70 text-[9px] font-mono font-black uppercase tracking-widest px-2 py-0.5 rounded-sm">
+                      Finished
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
           </div>
+
+          <NearEndPrompt
+            visible={Boolean(isNearEnd && !isPromptDismissed)}
+            highestPage={highestPage}
+            totalPages={effectiveTotalPages}
+            itemType="paper"
+            isSubmitting={isTogglingCompleted}
+            onMarkFinished={() => handleToggleCompleted(true)}
+            onDismiss={() => setIsPromptDismissed(true)}
+          />
 
           {/* ... existing panels ... */}
           <div className="mb-12">

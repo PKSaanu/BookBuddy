@@ -4,6 +4,9 @@ import { del } from '@vercel/blob';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { db } from '@/db/db';
+import { books, papers } from '@/db/schema';
+import { and, eq } from 'drizzle-orm';
 import {
   checkBookDuplicate,
   insertBook,
@@ -13,6 +16,7 @@ import {
   updateBook as updateBookQuery,
   getBookNotes as getBookNotesQuery,
   updateBookCurrentPage,
+  toggleBookCompletion as toggleBookCompletionQuery,
   clearBookFile,
   touchBookLastOpened,
 } from '@/db/queries';
@@ -153,6 +157,56 @@ export async function getBookNotes(bookId: string) {
     return { success: true, notes };
   } catch (error) {
     return { error: 'Failed to fetch notes' };
+  }
+}
+
+export async function saveLibraryOrder(
+  orderedItems: { id: string; type: 'book' | 'paper' }[]
+) {
+  const session = await getSession();
+  if (!session?.id) return { error: 'Unauthorized' };
+
+  const userId = session.id as string;
+
+  try {
+    await Promise.all(
+      orderedItems.map((item, idx) => {
+        const position = idx + 1;
+        if (item.type === 'book') {
+          return db
+            .update(books)
+            .set({ sortOrder: position })
+            .where(and(eq(books.id, item.id), eq(books.userId, userId)));
+        }
+        return db
+          .update(papers)
+          .set({ sortOrder: position })
+          .where(and(eq(papers.id, item.id), eq(papers.userId, userId)));
+      })
+    );
+
+    revalidatePath('/library');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to save library order:', error);
+    return { error: 'Failed to save shelf order' };
+  }
+}
+
+export async function setBookCompleted(bookId: string, isCompleted: boolean) {
+  const session = await getSession();
+  if (!session?.id) return { error: 'Unauthorized' };
+
+  try {
+    const updated = await toggleBookCompletionQuery(bookId, session.id as string, isCompleted);
+    if (!updated) return { error: 'Book not found' };
+
+    revalidatePath(`/books/${bookId}`);
+    revalidatePath('/library');
+    revalidatePath('/dashboard');
+    return { success: true, isCompleted: updated.isCompleted, completedAt: updated.completedAt };
+  } catch (error) {
+    return { error: 'Failed to update completion status' };
   }
 }
 

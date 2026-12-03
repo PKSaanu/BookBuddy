@@ -169,7 +169,7 @@ export default function DashboardPage({
                                                             )}
 
                                                             {/* Progress Mastery Badge */}
-                                                            {carouselItems[heroIndex].type === 'book' && (carouselItems[heroIndex].totalPages || carouselItems[heroIndex].pdfPageCount) && carouselItems[heroIndex].progress > 0 && (
+                                                            {(carouselItems[heroIndex].totalPages || carouselItems[heroIndex].pdfPageCount || carouselItems[heroIndex].isCompleted) && carouselItems[heroIndex].progress > 0 && (
                                                                 <div className="bg-white/10 backdrop-blur-md text-white text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.1em] px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border border-white/20 shadow-xs">
                                                                     {carouselItems[heroIndex].progress}% Mastered
                                                                 </div>

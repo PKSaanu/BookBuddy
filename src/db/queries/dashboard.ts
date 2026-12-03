@@ -1,6 +1,7 @@
 import { db } from '@/db/db';
 import { books, papers, translations, paperTranslations, users } from '@/db/schema';
 import { eq, desc } from 'drizzle-orm';
+import { calculateReadingProgress } from '@/lib/progress';
 
 export interface ItemCriteria {
   category: 'actively_reading' | 'recently_opened' | 'newly_added' | 'pick_up_again' | 'mastered' | 'revisit_recall';
@@ -14,6 +15,8 @@ export function determineItemCriteria(
     type: 'book' | 'paper';
     createdAt: Date;
     lastOpenedAt?: Date | null;
+    isCompleted?: boolean | null;
+    completedAt?: Date | null;
   },
   lastTranslationDate?: Date | null,
   progress: number = 0,
@@ -23,16 +26,63 @@ export function determineItemCriteria(
   const createdTime = new Date(item.createdAt).getTime();
   const openedTime = item.lastOpenedAt ? new Date(item.lastOpenedAt).getTime() : null;
   const transTime = lastTranslationDate ? new Date(lastTranslationDate).getTime() : null;
+  const completedTime = item.completedAt ? new Date(item.completedAt).getTime() : null;
 
   const hoursSinceTrans = transTime ? (now - transTime) / (1000 * 60 * 60) : Infinity;
   const hoursSinceOpened = openedTime ? (now - openedTime) / (1000 * 60 * 60) : Infinity;
   const daysSinceOpened = openedTime ? (now - openedTime) / (1000 * 60 * 60 * 24) : Infinity;
   const daysSinceTrans = transTime ? (now - transTime) / (1000 * 60 * 60 * 24) : Infinity;
+  const daysSinceCompleted = completedTime ? (now - completedTime) / (1000 * 60 * 60 * 24) : Infinity;
   const daysSinceAdded = (now - createdTime) / (1000 * 60 * 60 * 24);
 
   const isBook = item.type === 'book';
+  const isFinished = Boolean(item.isCompleted) || progress >= 100;
 
-  // 1. Actively Reading: translated in last 48 hours, or opened within 24h with active translations
+  // 1. Revisit & Recall: finished book dormant for >= 7 days since completion/last open/translation
+  const recallReferenceDays = completedTime
+    ? Math.min(daysSinceCompleted, daysSinceOpened)
+    : Math.min(daysSinceOpened, daysSinceTrans);
+
+  if (isFinished && recallReferenceDays >= 7 && hoursSinceOpened > 48) {
+    let timeWindow = 'Mastered archive';
+    if (recallReferenceDays < 30) {
+      const d = Math.floor(recallReferenceDays);
+      timeWindow = `Completed ${d}d ago${translationCount > 0 ? ` • ${translationCount} to recall` : ''}`;
+    } else if (recallReferenceDays < 365) {
+      const w = Math.floor(recallReferenceDays / 7);
+      timeWindow = `Completed ${w}w ago${translationCount > 0 ? ` • ${translationCount} to recall` : ''}`;
+    } else {
+      timeWindow = `Completed archive${translationCount > 0 ? ` • ${translationCount} words` : ''}`;
+    }
+
+    return {
+      category: 'revisit_recall',
+      label: isBook ? 'Revisit & Recall' : 'Review Research',
+      timeWindow,
+      badgeBg: 'bg-purple-700',
+    };
+  }
+
+  // 2. Mastered: explicitly marked finished or 100% progress recently
+  if (isFinished) {
+    let timeWindow = '100% Completed';
+    if (completedTime && daysSinceCompleted < 1) {
+      timeWindow = 'Finished today';
+    } else if (completedTime && daysSinceCompleted < 2) {
+      timeWindow = 'Finished yesterday';
+    } else if (completedTime && daysSinceCompleted < 7) {
+      timeWindow = `Finished ${Math.floor(daysSinceCompleted)}d ago`;
+    }
+
+    return {
+      category: 'mastered',
+      label: isBook ? 'Mastered Volume' : 'Mastered Research',
+      timeWindow,
+      badgeBg: 'bg-purple-700',
+    };
+  }
+
+  // 3. Actively Reading: translated in last 48 hours, or opened within 24h with active translations
   if (hoursSinceTrans <= 48 || (hoursSinceOpened <= 24 && transTime !== null)) {
     let timeWindow = 'Active today';
     if (hoursSinceTrans < 1) {
@@ -51,37 +101,6 @@ export function determineItemCriteria(
       label: isBook ? 'Actively Reading' : 'Active Research',
       timeWindow,
       badgeBg: isBook ? 'bg-emerald-600' : 'bg-teal-700',
-    };
-  }
-
-  // 2. Revisit & Recall: completed book (progress >= 100) dormant for >= 7 days
-  if (progress >= 100 && (daysSinceOpened >= 7 || (daysSinceTrans >= 7 && hoursSinceOpened > 48))) {
-    let timeWindow = 'Mastered archive';
-    if (daysSinceOpened < 30) {
-      const d = Math.floor(daysSinceOpened);
-      timeWindow = `Completed ${d}d ago${translationCount > 0 ? ` • ${translationCount} to recall` : ''}`;
-    } else if (daysSinceOpened < 365) {
-      const w = Math.floor(daysSinceOpened / 7);
-      timeWindow = `Completed ${w}w ago${translationCount > 0 ? ` • ${translationCount} to recall` : ''}`;
-    } else {
-      timeWindow = `Completed archive${translationCount > 0 ? ` • ${translationCount} words` : ''}`;
-    }
-
-    return {
-      category: 'revisit_recall',
-      label: isBook ? 'Revisit & Recall' : 'Review Research',
-      timeWindow,
-      badgeBg: 'bg-purple-700',
-    };
-  }
-
-  // 3. Mastered: 100% progress (recently completed within 7 days)
-  if (progress >= 100) {
-    return {
-      category: 'mastered',
-      label: isBook ? 'Mastered Volume' : 'Mastered Research',
-      timeWindow: '100% Completed',
-      badgeBg: 'bg-purple-700',
     };
   }
 
@@ -193,14 +212,21 @@ export async function getDashboardData(userId: string) {
       return !latest || d > latest ? d : latest;
     }, null);
 
-    const effectiveTotalPages = item.totalPages || (item.pdfPageCount ? Math.max(1, item.pdfPageCount - (item.pdfPageOffset || 0)) : 0);
     const maxPage = itemTranslations.reduce((max, t) => Math.max(max, t.pageNumber || 0), 0);
-    const progress = effectiveTotalPages ? Math.min(100, Math.round((maxPage / effectiveTotalPages) * 100)) : 0;
+    const { progressPercent: progress } = calculateReadingProgress({
+      isCompleted: item.isCompleted,
+      totalPages: item.totalPages,
+      pdfPageCount: item.pdfPageCount,
+      pdfPageOffset: item.pdfPageOffset,
+      maxTranslatedPage: maxPage,
+      currentPage: item.currentPage,
+    });
 
     const transTime = lastTranslationDate ? lastTranslationDate.getTime() : 0;
     const openedTime = item.lastOpenedAt ? new Date(item.lastOpenedAt).getTime() : 0;
     const createdTime = item.createdAt ? new Date(item.createdAt).getTime() : 0;
-    const lastActiveTime = Math.max(transTime, openedTime, createdTime);
+    const completedTime = item.completedAt ? new Date(item.completedAt).getTime() : 0;
+    const lastActiveTime = Math.max(transTime, openedTime, createdTime, completedTime);
 
     const criteria = determineItemCriteria(item, lastTranslationDate, progress, itemTranslations.length);
 
@@ -281,10 +307,21 @@ export async function getLibraryData(userId: string) {
   const isResearcher = userRecord[0]?.isResearcher ?? false;
   const papersToInclude = isResearcher ? userPapers : [];
 
-  const combinedRaw = [
+  const sortByCustomOrder = <T extends { sortOrder?: number | null; createdAt: Date }>(items: T[]) =>
+    [...items].sort((a, b) => {
+      const aOrder = a.sortOrder ?? 0;
+      const bOrder = b.sortOrder ?? 0;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return b.createdAt.getTime() - a.createdAt.getTime();
+    });
+
+  const sortedBooks = sortByCustomOrder(userBooks);
+  const sortedPapers = sortByCustomOrder(papersToInclude);
+
+  const combinedRaw = sortByCustomOrder([
     ...userBooks.map((b) => ({ ...b, type: 'book' as const, year: null as number | null })),
     ...papersToInclude.map((p) => ({ ...p, type: 'paper' as const, author: p.authors, coverImage: null as string | null })),
-  ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  ]);
 
   const serializeItem = (item: (typeof combinedRaw)[number]) => {
     const isBook = item.type === 'book';
@@ -292,7 +329,15 @@ export async function getLibraryData(userId: string) {
       ? allBookTranslations.filter((t) => t.bookId === item.id)
       : allPaperTranslations.filter((t) => t.paperId === item.id);
 
-    const maxPage = itemTranslations.reduce((max, t) => Math.max(max, t.pageNumber || 0), 0);
+    const maxTranslatedPage = itemTranslations.reduce((max, t) => Math.max(max, t.pageNumber || 0), 0);
+    const { highestPage } = calculateReadingProgress({
+      isCompleted: item.isCompleted,
+      totalPages: item.totalPages,
+      pdfPageCount: item.pdfPageCount,
+      pdfPageOffset: item.pdfPageOffset,
+      maxTranslatedPage,
+      currentPage: item.currentPage,
+    });
 
     return {
       id: item.id,
@@ -305,12 +350,15 @@ export async function getLibraryData(userId: string) {
       year: item.year || null,
       type: item.type,
       translationCount: itemTranslations.length,
-      maxPage,
+      maxPage: highestPage,
+      isCompleted: Boolean(item.isCompleted),
+      completedAt: item.completedAt ? item.completedAt.toISOString() : null,
+      sortOrder: item.sortOrder ?? null,
     };
   };
 
-  const serializedBooks = userBooks.map((b) => serializeItem({ ...b, type: 'book' as const, year: null }));
-  const serializedPapers = papersToInclude.map((p) => serializeItem({ ...p, type: 'paper' as const, author: p.authors, coverImage: null }));
+  const serializedBooks = sortedBooks.map((b) => serializeItem({ ...b, type: 'book' as const, year: null }));
+  const serializedPapers = sortedPapers.map((p) => serializeItem({ ...p, type: 'paper' as const, author: p.authors, coverImage: null }));
   const serializedCombined = combinedRaw.map(serializeItem);
 
   const totalWords =

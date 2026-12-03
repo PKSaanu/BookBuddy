@@ -16,6 +16,8 @@ export async function getPaperById(paperId: string, userId: string) {
       fileUrl: papers.fileUrl,
       notes: papers.notes,
       currentPage: papers.currentPage,
+      isCompleted: papers.isCompleted,
+      completedAt: papers.completedAt,
       userId: papers.userId,
       createdAt: papers.createdAt,
       lastOpenedAt: papers.lastOpenedAt,
@@ -105,6 +107,22 @@ export async function deletePaper(paperId: string, userId: string) {
   await db
     .delete(papers)
     .where(and(eq(papers.id, paperId), eq(papers.userId, userId)));
+}
+
+export async function togglePaperCompletion(
+  paperId: string,
+  userId: string,
+  isCompleted: boolean
+) {
+  const [updated] = await db
+    .update(papers)
+    .set({
+      isCompleted,
+      completedAt: isCompleted ? new Date() : null,
+    })
+    .where(and(eq(papers.id, paperId), eq(papers.userId, userId)))
+    .returning();
+  return updated || null;
 }
 
 export async function updatePaperCurrentPage(

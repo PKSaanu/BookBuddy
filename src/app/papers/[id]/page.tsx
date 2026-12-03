@@ -2,6 +2,7 @@ import { getSession } from '@/lib/auth';
 import { redirect, notFound } from 'next/navigation';
 import LayoutWrapper from '@/components/layout-wrapper';
 import PaperContent from './paper-content';
+import { calculateReadingProgress } from '@/lib/progress';
 import {
   getPaperById,
   getUserLanguagePreference,
@@ -29,7 +30,15 @@ export default async function PaperPage({ params }: { params: { id: string } }) 
     notFound();
   }
 
-  const progressPercent = 0;
+  const maxPage = vocab.reduce((max, t) => Math.max(max, t.pageNumber || 0), 0);
+  const { progressPercent } = calculateReadingProgress({
+    isCompleted: paper.isCompleted,
+    totalPages: paper.totalPages,
+    pdfPageCount: paper.pdfPageCount,
+    pdfPageOffset: paper.pdfPageOffset,
+    maxTranslatedPage: maxPage,
+    currentPage: paper.currentPage,
+  });
 
   return (
     <LayoutWrapper disableScroll={true}>
