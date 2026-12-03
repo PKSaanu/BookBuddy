@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { IconNotes, IconChevronRight, IconTrash, IconArrowLeft, IconEdit, IconBook, IconLoader, IconFileUpload, IconMessageChatbot, IconChevronLeft, IconArrowsDiagonalMinimize2, IconCheck, IconCircleCheck } from '@tabler/icons-react';
+import { IconNotes, IconChevronRight, IconTrash, IconArrowLeft, IconEdit, IconBook, IconLoader, IconFileUpload, IconMessageChatbot, IconChevronLeft, IconChevronDown, IconArrowsDiagonalMinimize2, IconCheck, IconCircleCheck } from '@tabler/icons-react';
 import Link from 'next/link';
 import TranslationPanel from './translation-panel';
 import CurationList from './curation-list';
@@ -96,6 +96,7 @@ export default function BookContent({
   const [isUploading, setIsUploading] = useState(false);
   const [isTogglingCompleted, setIsTogglingCompleted] = useState(false);
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
+  const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   const [isPromptDismissed, setIsPromptDismissed] = useState(false);
 
   const [selectedText, setSelectedText] = useState('');
@@ -343,18 +344,44 @@ export default function BookContent({
 
             
             <div className="flex flex-col border-b border-slate-200/50 pb-8">
-              <h1 className="text-3xl sm:text-5xl md:text-6xl font-serif text-[#171717] font-bold tracking-tight leading-[1.2] mb-4">{currentBook.title}</h1>
+              <h1
+                onClick={() => currentBook.aiDescription && setIsDescriptionOpen((prev) => !prev)}
+                className={`text-3xl sm:text-5xl md:text-6xl font-serif text-[#171717] font-bold tracking-tight mb-4 leading-[1.2] ${
+                  currentBook.aiDescription ? 'cursor-pointer hover:text-[#10175b] transition-colors' : ''
+                }`}
+              >
+                {currentBook.title}
+              </h1>
               
               <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
                 <p className="text-base md:text-lg text-slate-600 font-serif italic tracking-wide">
                   {currentBook.author || 'Unknown Author'}
                 </p>
                 
-                <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
                   <span className="hidden sm:inline text-slate-300 font-sans font-normal">•</span>
-                  <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-[#10175b] bg-[#10175b]/5 sm:bg-transparent px-2 sm:px-0 py-0.5 sm:py-0 rounded-md">
-                    {effectiveTotalPages ? `${effectiveTotalPages} Total Pages` : 'Page tracking enabled'}
-                  </p>
+                  <div className="inline-flex items-center gap-1.5">
+                    <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-[#10175b] bg-[#10175b]/5 sm:bg-transparent px-2 sm:px-0 py-0.5 sm:py-0 rounded-md">
+                      {effectiveTotalPages ? `${effectiveTotalPages} Total Pages` : 'Page tracking enabled'}
+                    </p>
+                    {currentBook.aiDescription && (
+                      <button
+                        type="button"
+                        aria-label={isDescriptionOpen ? 'Hide book description' : 'Show book description'}
+                        aria-expanded={isDescriptionOpen}
+                        onClick={() => setIsDescriptionOpen((prev) => !prev)}
+                        className={`inline-flex items-center justify-center p-1 -m-0.5 rounded transition-colors cursor-pointer ${
+                          isDescriptionOpen ? 'text-[#10175b]' : 'text-slate-400 hover:text-[#10175b]'
+                        }`}
+                      >
+                        <IconChevronDown
+                          size={14}
+                          strokeWidth={2.2}
+                          className={`transition-transform duration-200 ${isDescriptionOpen ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    )}
+                  </div>
                   {currentBook.isCompleted && (
                     <span className="border border-red-600/70 text-red-700 bg-red-50/70 text-[9px] font-mono font-black uppercase tracking-widest px-2 py-0.5 rounded-sm">
                       Finished
@@ -363,11 +390,21 @@ export default function BookContent({
                 </div>
               </div>
 
-              {currentBook.aiDescription && (
-                <p className="mt-4 text-sm sm:text-base text-slate-600 font-sans leading-relaxed max-w-2xl bg-white/70 border border-slate-200/70 rounded-xl px-4 py-3 shadow-2xs">
-                  {currentBook.aiDescription}
-                </p>
-              )}
+              <AnimatePresence initial={false}>
+                {currentBook.aiDescription && isDescriptionOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                    animate={{ opacity: 1, height: 'auto', marginTop: 16 }}
+                    exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                    transition={{ duration: 0.25, ease: 'easeInOut' }}
+                    className="overflow-hidden"
+                  >
+                    <p className="text-sm sm:text-base text-slate-600 font-sans leading-relaxed max-w-2xl bg-white/80 border border-slate-200/80 rounded-xl px-4 py-3 shadow-2xs">
+                      {currentBook.aiDescription}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 

@@ -114,7 +114,7 @@ export default function DashboardPage({
                             <>
                                 <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
                                     {/* Huge Left Item Card (Carousel) */}
-                                    <div className="xl:col-span-2 relative group h-[380px] sm:h-[450px] md:h-[500px] rounded-[2rem] overflow-hidden shadow-xl border border-slate-200/20 group-hover:shadow-2xl transition-all duration-500 will-change-transform isolate">
+                                    <div className="xl:col-span-2 relative group h-[420px] sm:h-[450px] md:h-[500px] rounded-[2rem] overflow-hidden shadow-xl border border-slate-200/20 group-hover:shadow-2xl transition-all duration-500 will-change-transform isolate">
                                         <AnimatePresence mode="wait">
                                             <motion.div
                                                 key={`hero-${heroIndex}-${carouselItems[heroIndex].id}`}
@@ -137,10 +137,10 @@ export default function DashboardPage({
 
                                                     {/* Dynamic Gradients based on index to ensure distinct feel */}
                                                     <div className={`absolute inset-0 bg-gradient-to-tr ${carouselItems[heroIndex].type === 'book' ? 'from-[#0a0d2e] to-[#0a0d2e]/40' : (heroIndex % 2 === 0 ? 'from-rose-950 to-rose-950/40' : 'from-indigo-950 to-indigo-950/40')} opacity-80`} />
-                                                    <div className={`absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t ${carouselItems[heroIndex].type === 'book' ? 'from-[#0a0d2e] via-[#0a0d2e]/60' : (heroIndex % 2 === 0 ? 'from-rose-950 via-rose-950/60' : 'from-indigo-950 via-indigo-950/60')} to-transparent z-10`} />
+                                                    <div className={`absolute inset-x-0 bottom-0 h-4/5 sm:h-2/3 bg-gradient-to-t ${carouselItems[heroIndex].type === 'book' ? 'from-[#0a0d2e] via-[#0a0d2e]/70' : (heroIndex % 2 === 0 ? 'from-rose-950 via-rose-950/70' : 'from-indigo-950 via-indigo-950/70')} to-transparent z-10`} />
 
-                                                    <div className="absolute bottom-0 left-0 p-6 sm:p-8 md:p-12 w-full z-20">
-                                                        <div className="flex flex-wrap items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
+                                                    <div className="absolute bottom-0 left-0 p-5 sm:p-8 md:p-12 w-full z-20">
+                                                        <div className="flex flex-wrap items-center gap-2 sm:gap-4 mb-3 sm:mb-5">
                                                             {/* 4-Criteria Dynamic Header Badge */}
                                                             <div className={`${carouselItems[heroIndex].criteria?.badgeBg || (carouselItems[heroIndex].type === 'book' ? 'bg-emerald-600' : 'bg-rose-700')} text-white text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.1em] px-3 py-1.5 sm:px-4 sm:py-2 rounded-full shadow-sm flex items-center`}>
                                                                 <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse mr-2 shrink-0" />
@@ -178,12 +178,12 @@ export default function DashboardPage({
                                                                 </div>
                                                             )}
                                                         </div>
-                                                        <h3 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-white leading-tight mb-2 sm:mb-3 drop-shadow-2xl line-clamp-3 md:line-clamp-2">
+                                                        <h3 className="text-2xl sm:text-4xl md:text-5xl font-serif font-bold text-white leading-tight mb-1.5 sm:mb-3 drop-shadow-2xl line-clamp-2">
                                                             {carouselItems[heroIndex].title}
                                                         </h3>
-                                                        <p className="text-base sm:text-xl text-slate-300 font-medium drop-shadow-lg italic line-clamp-1">{carouselItems[heroIndex].author || 'Unknown Author'}</p>
+                                                        <p className="text-sm sm:text-xl text-slate-300 font-medium drop-shadow-lg italic line-clamp-1">{carouselItems[heroIndex].author || 'Unknown Author'}</p>
                                                         {carouselItems[heroIndex].type === 'book' && carouselItems[heroIndex].aiDescription && (
-                                                            <p className="mt-2 sm:mt-2.5 text-xs sm:text-sm text-white/80 font-sans leading-relaxed line-clamp-2 max-w-2xl drop-shadow">
+                                                            <p className="mt-2 sm:mt-2.5 text-xs sm:text-sm text-white/85 font-sans leading-relaxed max-w-2xl drop-shadow">
                                                                 {carouselItems[heroIndex].aiDescription}
                                                             </p>
                                                         )}
@@ -288,7 +288,7 @@ export default function DashboardPage({
                                             </div>
                                             {displayItems.map((item, index) => (
                                                 <Link href={item.type === 'book' ? `/books/${item.id}` : `/papers/${item.id}`} key={item.id} className="group">
-                                                    <div className={`relative h-56 rounded-[24px] p-8 overflow-hidden isolate shadow-sm hover:shadow-xl transition-all duration-500 group-hover:scale-[1.02] group-hover:-translate-y-1 transform-gpu`}>
+                                                    <div className={`relative min-h-56 h-auto rounded-[24px] p-6 sm:p-8 overflow-hidden isolate shadow-sm hover:shadow-xl transition-all duration-500 group-hover:scale-[1.02] group-hover:-translate-y-1 transform-gpu flex flex-col justify-end`}>
                                                         {/* Dynamic Gradient Background */}
                                                         <div className={`absolute inset-0 bg-gradient-to-br ${item.type === 'book' ? coverBackgrounds[index % coverBackgrounds.length] : 'from-[#0f172a] via-[#1e293b] to-[#0f172a]'} transition-transform duration-700 group-hover:scale-110`} />
 
@@ -312,14 +312,14 @@ export default function DashboardPage({
                                                         </div>
 
                                                         {/* Glassmorphism Effect for text content */}
-                                                        <div className="relative z-10 h-full flex flex-col justify-end">
+                                                        <div className="relative z-10 mt-10 flex flex-col justify-end">
                                                             <div className="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-xl">
                                                                 <div className="flex items-center gap-2 mb-1">
                                                                     <h4 className="text-lg font-serif font-bold text-white line-clamp-1 drop-shadow-sm">{item.title}</h4>
                                                                 </div>
                                                                 <p className="text-[12px] text-white/70 font-medium line-clamp-1 italic">{item.author || 'Anonymous Author'} {item.year ? `(${item.year})` : ''}</p>
                                                                 {item.type === 'book' && item.aiDescription && (
-                                                                    <p className="mt-1.5 text-[11px] text-white/75 font-sans leading-snug line-clamp-2">
+                                                                    <p className="mt-1.5 text-[11px] text-white/85 font-sans leading-snug">
                                                                         {item.aiDescription}
                                                                     </p>
                                                                 )}

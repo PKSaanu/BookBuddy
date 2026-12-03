@@ -25,7 +25,7 @@ export default function DashboardLoading() {
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
             {/* Huge Left Book Card (Carousel) Skeleton */}
             <div className="xl:col-span-2">
-              <div className="bg-slate-200/60 rounded-[2rem] h-[380px] sm:h-[450px] md:h-[500px] w-full animate-pulse relative overflow-hidden">
+              <div className="bg-slate-200/60 rounded-[2rem] h-[420px] sm:h-[450px] md:h-[500px] w-full animate-pulse relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/25 to-transparent" />
                 <div className="absolute top-6 right-6 flex gap-2">
                   <div className="w-6 h-2 rounded-full bg-white/60" />

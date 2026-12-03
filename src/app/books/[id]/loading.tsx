@@ -37,13 +37,10 @@ export default function BookLoading() {
                   <div className="h-10 sm:h-14 md:h-16 w-3/4 max-w-xl bg-slate-200 rounded-2xl mb-4" />
                   <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
                     <div className="h-5 w-44 bg-slate-200 rounded-md" />
-                    <div className="h-4 w-32 bg-slate-200/70 rounded-md" />
-                  </div>
-
-                  {/* AI Book Description Box Skeleton */}
-                  <div className="mt-4 max-w-2xl bg-white/70 border border-slate-200/70 rounded-xl px-4 py-3 space-y-2">
-                    <div className="h-3.5 w-full bg-slate-200/70 rounded-md" />
-                    <div className="h-3.5 w-4/5 bg-slate-200/50 rounded-md" />
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-4 w-32 bg-slate-200/70 rounded-md" />
+                      <div className="h-3.5 w-3.5 bg-slate-200/70 rounded-sm" />
+                    </div>
                   </div>
                 </div>
               </div>
