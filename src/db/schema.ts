@@ -108,3 +108,33 @@ export const paperTranslations = pgTable('paper_translations', {
   }
 });
 
+// AI-generated concise insight/highlight for user's books (books only)
+export const bookInsights = pgTable('book_insights', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  bookId: uuid('book_id').references(() => books.id, { onDelete: 'cascade' }).notNull().unique(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  description: text('description').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index('book_insights_user_id_idx').on(table.userId),
+    bookIdIdx: index('book_insights_book_id_idx').on(table.bookId),
+  }
+});
+
+// Quotes/takeaways generated from user's added books for the dashboard archive quote card
+export const bookQuotes = pgTable('book_quotes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  bookId: uuid('book_id').references(() => books.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  quoteText: text('quote_text').notNull(),
+  author: varchar('author', { length: 255 }).notNull(),
+  archiveId: varchar('archive_id', { length: 64 }).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index('book_quotes_user_id_idx').on(table.userId),
+    bookIdIdx: index('book_quotes_book_id_idx').on(table.bookId),
+  }
+});
+

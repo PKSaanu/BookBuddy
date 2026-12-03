@@ -1,5 +1,5 @@
 import { db } from '@/db/db';
-import { books, papers, translations, paperTranslations, users } from '@/db/schema';
+import { books, papers, translations, paperTranslations, users, bookInsights, bookQuotes } from '@/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { calculateReadingProgress } from '@/lib/progress';
 
@@ -165,32 +165,58 @@ export function determineItemCriteria(
 }
 
 export async function getDashboardData(userId: string) {
-  const [userBooks, userPapers, userRecord, allBookTranslations, allPaperTranslations] =
-    await Promise.all([
-      db
-        .select()
-        .from(books)
-        .where(eq(books.userId, userId))
-        .orderBy(desc(books.createdAt)),
-      db
-        .select()
-        .from(papers)
-        .where(eq(papers.userId, userId))
-        .orderBy(desc(papers.createdAt)),
-      db
-        .select({ isResearcher: users.isResearcher, name: users.name })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1),
-      db
-        .select()
-        .from(translations)
-        .where(eq(translations.userId, userId)),
-      db
-        .select()
-        .from(paperTranslations)
-        .where(eq(paperTranslations.userId, userId)),
-    ]);
+  const [
+    userBooks,
+    userPapers,
+    userRecord,
+    allBookTranslations,
+    allPaperTranslations,
+    userBookInsights,
+    userBookQuotes,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(books)
+      .where(eq(books.userId, userId))
+      .orderBy(desc(books.createdAt)),
+    db
+      .select()
+      .from(papers)
+      .where(eq(papers.userId, userId))
+      .orderBy(desc(papers.createdAt)),
+    db
+      .select({ isResearcher: users.isResearcher, name: users.name })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1),
+    db
+      .select()
+      .from(translations)
+      .where(eq(translations.userId, userId)),
+    db
+      .select()
+      .from(paperTranslations)
+      .where(eq(paperTranslations.userId, userId)),
+    db
+      .select({ bookId: bookInsights.bookId, description: bookInsights.description })
+      .from(bookInsights)
+      .where(eq(bookInsights.userId, userId)),
+    db
+      .select({
+        id: bookQuotes.id,
+        bookId: bookQuotes.bookId,
+        quoteText: bookQuotes.quoteText,
+        author: bookQuotes.author,
+        archiveId: bookQuotes.archiveId,
+      })
+      .from(bookQuotes)
+      .where(eq(bookQuotes.userId, userId))
+      .orderBy(desc(bookQuotes.createdAt)),
+  ]);
+
+  const insightsMap = new Map<string, string>(
+    userBookInsights.map((ins) => [ins.bookId, ins.description])
+  );
 
   const isResearcher = userRecord[0]?.isResearcher ?? false;
   const userName = userRecord[0]?.name || '';
@@ -243,6 +269,7 @@ export async function getDashboardData(userId: string) {
       progress,
       lastActiveTime,
       lastTranslationDate: lastTranslationDate ? lastTranslationDate.toISOString() : null,
+      aiDescription: item.type === 'book' ? insightsMap.get(item.id) || null : null,
       criteria,
       vocab,
     };
@@ -271,6 +298,12 @@ export async function getDashboardData(userId: string) {
     runnerItems,
     recentItem: sortedItems[0] || null,
     userVocabCount,
+    bookQuotes: userBookQuotes.map((q) => ({
+      id: q.archiveId,
+      text: q.quoteText,
+      author: q.author,
+      bookId: q.bookId,
+    })),
     isResearcher,
     userName,
   };

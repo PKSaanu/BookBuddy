@@ -43,6 +43,7 @@ interface BookContentProps {
     currentPage?: number | null;
     isCompleted?: boolean;
     completedAt?: Date | null;
+    aiDescription?: string | null;
     createdAt: Date;
   };
   session: any;
@@ -361,6 +362,12 @@ export default function BookContent({
                   )}
                 </div>
               </div>
+
+              {currentBook.aiDescription && (
+                <p className="mt-4 text-sm sm:text-base text-slate-600 font-sans leading-relaxed max-w-2xl bg-white/70 border border-slate-200/70 rounded-xl px-4 py-3 shadow-2xs">
+                  {currentBook.aiDescription}
+                </p>
+              )}
             </div>
           </div>
 

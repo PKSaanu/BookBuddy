@@ -23,7 +23,7 @@ export default function WordPoolLoading() {
           {/* Skeleton Result Count & Practice Action */}
           <div className="flex items-center justify-between gap-4 flex-wrap">
              <div className="w-28 h-6 bg-indigo-50 rounded-full"></div>
-             <div className="w-44 h-10 bg-[#10175b]/15 rounded-full hidden sm:block"></div>
+             <div className="w-44 h-10 bg-[#10175b]/15 rounded-full"></div>
           </div>
 
           {/* Skeleton Word Cloud Surface */}

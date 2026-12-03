@@ -42,6 +42,7 @@ export default function DashboardPage({
     items,
     runnerItems,
     userVocabCount,
+    bookQuotes = [],
     recentItem,
     oldItems,
     progress,
@@ -51,6 +52,7 @@ export default function DashboardPage({
     items: any[],
     runnerItems?: any[],
     userVocabCount: number,
+    bookQuotes?: { id: string; text: string; author: string; bookId: string }[],
     recentItem: any,
     oldItems: any[],
     progress: number,
@@ -61,6 +63,7 @@ export default function DashboardPage({
     const [heroIndex, setHeroIndex] = useState(0);
     const [selectedFlashcardBook, setSelectedFlashcardBook] = useState<any | null>(null);
 
+    const activeQuotes = bookQuotes.length > 0 ? [...bookQuotes, ...readingQuotes] : readingQuotes;
     const carouselItems = (runnerItems && runnerItems.length > 0) ? runnerItems : items.slice(0, Math.min(4, items.length));
 
     useEffect(() => {
@@ -69,7 +72,7 @@ export default function DashboardPage({
         if (scrollContainer) scrollContainer.scrollTop = 0;
 
         const interval = setInterval(() => {
-            setQuoteIndex(prev => (prev + 1) % readingQuotes.length);
+            setQuoteIndex(prev => (prev + 1) % activeQuotes.length);
         }, 8000);
 
         let heroInterval: NodeJS.Timeout;
@@ -83,7 +86,7 @@ export default function DashboardPage({
             clearInterval(interval);
             if (heroInterval) clearInterval(heroInterval);
         };
-    }, [carouselItems.length]);
+    }, [carouselItems.length, activeQuotes.length]);
 
     return (
         <div className="flex min-h-screen bg-[#F4F5F6]">
@@ -179,6 +182,11 @@ export default function DashboardPage({
                                                             {carouselItems[heroIndex].title}
                                                         </h3>
                                                         <p className="text-base sm:text-xl text-slate-300 font-medium drop-shadow-lg italic line-clamp-1">{carouselItems[heroIndex].author || 'Unknown Author'}</p>
+                                                        {carouselItems[heroIndex].type === 'book' && carouselItems[heroIndex].aiDescription && (
+                                                            <p className="mt-2 sm:mt-2.5 text-xs sm:text-sm text-white/80 font-sans leading-relaxed line-clamp-2 max-w-2xl drop-shadow">
+                                                                {carouselItems[heroIndex].aiDescription}
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </Link>
                                             </motion.div>
@@ -223,7 +231,7 @@ export default function DashboardPage({
                                             <div className="relative z-10 h-full flex flex-col justify-between">
                                                 <AnimatePresence mode="wait">
                                                     <motion.div
-                                                        key={quoteIndex}
+                                                        key={`${quoteIndex}-${activeQuotes[quoteIndex % activeQuotes.length].id}`}
                                                         initial={{ opacity: 0, y: 10 }}
                                                         animate={{ opacity: 1, y: 0 }}
                                                         exit={{ opacity: 0, y: -10 }}
@@ -233,7 +241,7 @@ export default function DashboardPage({
                                                         <div className="flex justify-between items-start">
                                                             <div className="flex flex-col">
                                                                 <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-[#10175b]/40 mb-0.5">Archive No.</span>
-                                                                <span className="text-[11px] font-mono font-bold text-[#10175b]/60">{readingQuotes[quoteIndex].id}</span>
+                                                                <span className="text-[11px] font-mono font-bold text-[#10175b]/60">{activeQuotes[quoteIndex % activeQuotes.length].id}</span>
                                                             </div>
                                                             {/* Decorative Red 'Stamp' */}
                                                             <div className="border-2 border-red-600/30 text-red-600/40 text-[8px] font-mono font-black uppercase px-2 py-0.5 rotate-12 rounded-sm select-none">
@@ -243,14 +251,14 @@ export default function DashboardPage({
 
                                                         <div className="flex-1 flex items-center py-4 min-h-[100px]">
                                                             <p className="text-lg md:text-xl font-serif italic text-[#10175b] leading-snug tracking-tight group-hover:text-black transition-colors duration-500 line-clamp-4">
-                                                                "{readingQuotes[quoteIndex].text}"
+                                                                &ldquo;{activeQuotes[quoteIndex % activeQuotes.length].text}&rdquo;
                                                             </p>
                                                         </div>
 
                                                         <div className="flex items-center gap-3">
-                                                            <div className="h-[1px] w-8 bg-[#10175b]/20" />
-                                                            <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#10175b]">
-                                                                {readingQuotes[quoteIndex].author}
+                                                            <div className="h-[1px] w-8 bg-[#10175b]/20 shrink-0" />
+                                                            <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#10175b] line-clamp-1">
+                                                                {activeQuotes[quoteIndex % activeQuotes.length].author}
                                                             </p>
                                                         </div>
                                                     </motion.div>
@@ -310,6 +318,11 @@ export default function DashboardPage({
                                                                     <h4 className="text-lg font-serif font-bold text-white line-clamp-1 drop-shadow-sm">{item.title}</h4>
                                                                 </div>
                                                                 <p className="text-[12px] text-white/70 font-medium line-clamp-1 italic">{item.author || 'Anonymous Author'} {item.year ? `(${item.year})` : ''}</p>
+                                                                {item.type === 'book' && item.aiDescription && (
+                                                                    <p className="mt-1.5 text-[11px] text-white/75 font-sans leading-snug line-clamp-2">
+                                                                        {item.aiDescription}
+                                                                    </p>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>

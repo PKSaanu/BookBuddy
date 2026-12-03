@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bookbuddy-pwa-v1';
+const CACHE_NAME = 'bookbuddy-pwa-v2';
 const PRECACHE_URLS = [
   '/manifest.json',
   '/icon-192x192.png',
@@ -6,7 +6,16 @@ const PRECACHE_URLS = [
   '/apple-touch-icon.png',
 ];
 
+const isLocalhost =
+  self.location.hostname === 'localhost' ||
+  self.location.hostname === '127.0.0.1';
+
 self.addEventListener('install', (event) => {
+  if (isLocalhost) {
+    self.skipWaiting();
+    return;
+  }
+
   event.waitUntil(
     caches
       .open(CACHE_NAME)
@@ -23,7 +32,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => isLocalhost || key !== CACHE_NAME)
             .map((key) => caches.delete(key))
         )
       )
@@ -35,11 +44,14 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
+  // Never intercept Next.js dev bundles or pages on localhost so HMR and SSR stay in sync
+  if (isLocalhost) return;
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Serve Next.js static chunks & icons cache-first with background fallback
+  // Serve hashed production static chunks & icons cache-first
   if (
     url.pathname.startsWith('/_next/static/') ||
     url.pathname === '/icon-192x192.png' ||

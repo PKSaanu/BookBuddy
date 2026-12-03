@@ -4,9 +4,11 @@ import { del } from '@vercel/blob';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { db } from '@/db/db';
 import { books, papers } from '@/db/schema';
 import { and, eq } from 'drizzle-orm';
+import { generateAndSaveBookInsights } from '@/lib/gemini-book-insights';
 import {
   checkBookDuplicate,
   insertBook,
@@ -44,12 +46,23 @@ export async function createBook(prevState: any, formData: FormData) {
   }
 
   try {
-    await insertBook({
+    const userId = session.id as string;
+    const newBook = await insertBook({
       title,
       author,
       coverImage,
       totalPages,
-      userId: session.id as string,
+      userId,
+    });
+
+    // Run Gemini highlight & quotes generation in the background after redirecting
+    // so adding a book is instant and completely resilient to AI failures.
+    after(async () => {
+      try {
+        await generateAndSaveBookInsights(newBook.id, userId, newBook.title, newBook.author);
+      } catch (bgErr) {
+        console.warn('Background book insight generation failed (book saved safely):', bgErr);
+      }
     });
     
     revalidatePath('/dashboard');

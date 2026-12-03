@@ -1,5 +1,5 @@
 import { db } from '@/db/db';
-import { books, bookCatalog } from '@/db/schema';
+import { books, bookCatalog, bookInsights } from '@/db/schema';
 import { eq, and, desc, ilike, or } from 'drizzle-orm';
 
 export async function getBookById(bookId: string, userId: string) {
@@ -20,8 +20,10 @@ export async function getBookById(bookId: string, userId: string) {
       completedAt: books.completedAt,
       createdAt: books.createdAt,
       lastOpenedAt: books.lastOpenedAt,
+      aiDescription: bookInsights.description,
     })
     .from(books)
+    .leftJoin(bookInsights, eq(bookInsights.bookId, books.id))
     .where(and(eq(books.id, bookId), eq(books.userId, userId)))
     .limit(1);
   return book || null;

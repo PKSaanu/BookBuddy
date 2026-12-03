@@ -1,8 +1,10 @@
 import { getSession } from '@/lib/auth';
 import { redirect, notFound } from 'next/navigation';
+import { after } from 'next/server';
 import LayoutWrapper from '@/components/layout-wrapper';
 import BookContent from './book-content';
 import { calculateReadingProgress } from '@/lib/progress';
+import { generateAndSaveBookInsights } from '@/lib/gemini-book-insights';
 import {
   getBookById,
   getUserLanguagePreference,
@@ -28,6 +30,18 @@ export default async function BookPage({ params }: { params: { id: string } }) {
 
   if (!book) {
     notFound();
+  }
+
+  // Self-healing fallback: if AI failed earlier when adding this book, quietly retry in background
+  if (!book.aiDescription) {
+    const userId = session.id as string;
+    after(async () => {
+      try {
+        await generateAndSaveBookInsights(book.id, userId, book.title, book.author);
+      } catch {
+        // Non-critical: page works cleanly without AI description
+      }
+    });
   }
 
   const maxPage = vocab.reduce((max, t) => Math.max(max, t.pageNumber || 0), 0);
