@@ -38,12 +38,12 @@ export function DeleteAccountButton() {
 
   return (
     <>
-      <div className="mt-8 border border-red-200/50 bg-red-50/30 rounded-[32px] p-10 hover:bg-red-50 transition-colors group">
-          <h3 className="text-sm font-black uppercase tracking-widest text-red-600 mb-6 flex items-center gap-2">
+      <div className="mt-2 sm:mt-8 border border-red-200/50 bg-red-50/30 rounded-[24px] sm:rounded-[32px] p-6 sm:p-10 hover:bg-red-50 transition-colors group">
+          <h3 className="text-sm font-black uppercase tracking-widest text-red-600 mb-4 sm:mb-6 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
             Danger Zone
           </h3>
-          <p className="text-sm text-red-900/60 leading-relaxed font-medium mb-10">
+          <p className="text-sm text-red-900/60 leading-relaxed font-medium mb-6 sm:mb-10">
               Deleting your account will permanently erase your library, progress, and custom curations. This action cannot be undone.
           </p>
           

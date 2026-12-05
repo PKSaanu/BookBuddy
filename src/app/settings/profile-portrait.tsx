@@ -34,12 +34,12 @@ export function ProfilePortrait({ initialGender, userName, wordsCount, bookCount
     };
 
     return (
-        <div className="bg-[#EBECEC] rounded-[32px] p-12 text-center shadow-sm relative overflow-hidden group">
+        <div className="bg-[#EBECEC] rounded-[24px] sm:rounded-[32px] p-6 sm:p-10 lg:p-12 text-center shadow-sm relative overflow-hidden group">
             {/* Elegant Background Accent */}
-            <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-[#10175b]/5 to-transparent"></div>
+            <div className="absolute top-0 left-0 right-0 h-32 sm:h-40 bg-gradient-to-b from-[#10175b]/5 to-transparent"></div>
             
-            <div className="relative mb-8 flex justify-center isolate">
-                <div className="w-36 h-36 shrink-0 rounded-[28px] overflow-hidden border-4 border-[#F4F5F6] shadow-xl relative group isolate">
+            <div className="relative mb-6 sm:mb-8 flex justify-center isolate">
+                <div className="w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-[24px] sm:rounded-[28px] overflow-hidden border-4 border-[#F4F5F6] shadow-xl relative group isolate">
                     <AnimatePresence mode="wait">
                         <motion.img 
                             key={gender}
@@ -72,18 +72,18 @@ export function ProfilePortrait({ initialGender, userName, wordsCount, bookCount
             </div>
             
             <div className="relative z-10 space-y-1">
-                <h2 className="text-4xl font-serif font-black text-[#10175b] tracking-tight">{userName}</h2>
-                <p className="text-[11px] font-black uppercase text-[#10175b]/40 tracking-[0.3em] font-sans pb-8">
+                <h2 className="text-2xl sm:text-4xl font-serif font-black text-[#10175b] tracking-tight break-words">{userName}</h2>
+                <p className="text-[11px] font-black uppercase text-[#10175b]/40 tracking-[0.3em] font-sans pb-6 sm:pb-8">
                     Linguistic Curator
                 </p>
                 
-                <div className="flex items-center justify-center gap-12 pt-8 border-t border-slate-300/60 w-4/5 mx-auto">
+                <div className="flex items-center justify-center gap-8 sm:gap-12 pt-6 sm:pt-8 border-t border-slate-300/60 w-full sm:w-4/5 mx-auto">
                     <div className="text-center group/stat">
-                        <p className="text-3xl font-serif font-bold text-[#10175b] group-hover/stat:scale-110 transition-transform">{wordsCount.toLocaleString()}</p>
+                        <p className="text-2xl sm:text-3xl font-serif font-bold text-[#10175b] group-hover/stat:scale-110 transition-transform">{wordsCount.toLocaleString()}</p>
                         <p className="text-[10px] uppercase font-black tracking-widest text-[#10175b]/50 mt-1">Words</p>
                     </div>
                     <div className="text-center group/stat">
-                        <p className="text-3xl font-serif font-bold text-[#10175b] group-hover/stat:scale-110 transition-transform">{bookCount.toLocaleString()}</p>
+                        <p className="text-2xl sm:text-3xl font-serif font-bold text-[#10175b] group-hover/stat:scale-110 transition-transform">{bookCount.toLocaleString()}</p>
                         <p className="text-[10px] uppercase font-black tracking-widest text-[#10175b]/50 mt-1">Books</p>
                     </div>
                 </div>
