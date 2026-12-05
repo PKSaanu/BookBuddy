@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Sidebar from '@/components/sidebar';
 import MobileNav from '@/components/mobile-nav';
 import Link from 'next/link';
-import { IconBook2, IconBook, IconMicroscopeFilled, IconFileText, IconBookFilled, IconBookmarkFilled, IconArrowRight, IconCards } from '@tabler/icons-react';
+import { IconBook2, IconBook, IconMicroscopeFilled, IconFileText, IconBookFilled, IconBookmarkFilled, IconArrowRight, IconCards, IconChevronDown } from '@tabler/icons-react';
 import FlashcardsModal from '@/components/flashcards-modal';
 
 import { AddBookHeaderButton } from './add-book-header-button';
@@ -62,6 +62,18 @@ export default function DashboardPage({
     const [quoteIndex, setQuoteIndex] = useState(0);
     const [heroIndex, setHeroIndex] = useState(0);
     const [selectedFlashcardBook, setSelectedFlashcardBook] = useState<any | null>(null);
+    const [expandedPrevIds, setExpandedPrevIds] = useState<Set<string>>(() => new Set());
+
+    const togglePrevDescription = (e: React.MouseEvent, id: string) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setExpandedPrevIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    };
 
     const activeQuotes = bookQuotes.length > 0 ? [...bookQuotes, ...readingQuotes] : readingQuotes;
     const carouselItems = (runnerItems && runnerItems.length > 0) ? runnerItems : items.slice(0, Math.min(4, items.length));
@@ -277,7 +289,7 @@ export default function DashboardPage({
                                     const displayItems = showSeeAll ? oldItems.slice(0, 3) : oldItems;
 
                                     return (
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-12 pb-12">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-12 pb-12 items-start">
                                             <div className="col-span-full flex justify-between items-end mb-2">
                                                 <h3 className="font-bold text-slate-400 uppercase tracking-widest text-[11px]">Previous Collection</h3>
                                                 {showSeeAll && (
@@ -286,9 +298,11 @@ export default function DashboardPage({
                                                     </Link>
                                                 )}
                                             </div>
-                                            {displayItems.map((item, index) => (
+                                            {displayItems.map((item, index) => {
+                                                const isExpanded = expandedPrevIds.has(item.id);
+                                                return (
                                                 <Link href={item.type === 'book' ? `/books/${item.id}` : `/papers/${item.id}`} key={item.id} className="group">
-                                                    <div className={`relative min-h-56 h-auto rounded-[24px] p-6 sm:p-8 overflow-hidden isolate shadow-sm hover:shadow-xl transition-all duration-500 group-hover:scale-[1.02] group-hover:-translate-y-1 transform-gpu flex flex-col justify-end`}>
+                                                    <div className={`relative rounded-[24px] p-6 sm:p-8 overflow-hidden isolate shadow-sm hover:shadow-xl transition-all duration-500 group-hover:scale-[1.02] group-hover:-translate-y-1 transform-gpu flex flex-col justify-end ${isExpanded ? 'min-h-56 h-auto' : 'h-56'}`}>
                                                         {/* Dynamic Gradient Background */}
                                                         <div className={`absolute inset-0 bg-gradient-to-br ${item.type === 'book' ? coverBackgrounds[index % coverBackgrounds.length] : 'from-[#0f172a] via-[#1e293b] to-[#0f172a]'} transition-transform duration-700 group-hover:scale-110`} />
 
@@ -317,17 +331,45 @@ export default function DashboardPage({
                                                                 <div className="flex items-center gap-2 mb-1">
                                                                     <h4 className="text-lg font-serif font-bold text-white line-clamp-1 drop-shadow-sm">{item.title}</h4>
                                                                 </div>
-                                                                <p className="text-[12px] text-white/70 font-medium line-clamp-1 italic">{item.author || 'Anonymous Author'} {item.year ? `(${item.year})` : ''}</p>
-                                                                {item.type === 'book' && item.aiDescription && (
-                                                                    <p className="mt-1.5 text-[11px] text-white/85 font-sans leading-snug">
-                                                                        {item.aiDescription}
-                                                                    </p>
-                                                                )}
+                                                                <div className="flex items-center justify-between gap-2">
+                                                                    <p className="text-[12px] text-white/70 font-medium line-clamp-1 italic">{item.author || 'Anonymous Author'} {item.year ? `(${item.year})` : ''}</p>
+                                                                    {item.type === 'book' && item.aiDescription && (
+                                                                        <button
+                                                                            type="button"
+                                                                            aria-label={isExpanded ? 'Hide book description' : 'Show book description'}
+                                                                            aria-expanded={isExpanded}
+                                                                            onClick={(e) => togglePrevDescription(e, item.id)}
+                                                                            className="inline-flex items-center justify-center p-1 -m-1 rounded text-white/75 hover:text-white transition-colors shrink-0 cursor-pointer"
+                                                                        >
+                                                                            <IconChevronDown
+                                                                                size={14}
+                                                                                strokeWidth={2.2}
+                                                                                className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                                                                            />
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                                <AnimatePresence initial={false}>
+                                                                    {item.type === 'book' && item.aiDescription && isExpanded && (
+                                                                        <motion.div
+                                                                            initial={{ opacity: 0, height: 0 }}
+                                                                            animate={{ opacity: 1, height: 'auto' }}
+                                                                            exit={{ opacity: 0, height: 0 }}
+                                                                            transition={{ duration: 0.2, ease: 'easeInOut' }}
+                                                                            className="overflow-hidden"
+                                                                        >
+                                                                            <p className="mt-2 pt-2 border-t border-white/15 text-[11px] text-white/90 font-sans leading-snug">
+                                                                                {item.aiDescription}
+                                                                            </p>
+                                                                        </motion.div>
+                                                                    )}
+                                                                </AnimatePresence>
                                                             </div>
                                                         </div>
                                                     </div>
                                                 </Link>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
                                     );
                                 })()}

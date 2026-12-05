@@ -95,8 +95,10 @@ export default function DashboardLoading() {
               >
                 <div className="bg-white/40 border border-white/50 p-4 rounded-xl space-y-2">
                   <div className="h-5 w-4/5 bg-slate-300/50 rounded-md" />
-                  <div className="h-3 w-1/2 bg-slate-300/35 rounded-md" />
-                  <div className="h-2.5 w-full bg-slate-300/25 rounded-md mt-1" />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="h-3 w-1/2 bg-slate-300/35 rounded-md" />
+                    <div className="h-3.5 w-3.5 bg-slate-300/35 rounded-sm" />
+                  </div>
                 </div>
               </div>
             ))}
