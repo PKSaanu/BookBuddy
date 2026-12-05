@@ -5,6 +5,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { IconBooks, IconFlask, IconGripVertical } from '@tabler/icons-react';
 import { BookCover } from '@/components/book-cover';
+import { StarRating, formatStarRating } from '@/components/star-rating';
 
 export interface LibraryItem {
   id: string;
@@ -20,6 +21,7 @@ export interface LibraryItem {
   maxPage: number;
   isCompleted?: boolean;
   completedAt?: string | null;
+  rating?: number | null;
   sortOrder?: number | null;
 }
 
@@ -176,6 +178,17 @@ export function LibraryCardVisual({
             </span>
           )}
         </div>
+        {item.type === 'book' && item.isCompleted && typeof item.rating === 'number' && item.rating > 0 && (
+          <div
+            className="flex items-center gap-1.5 pt-0.5"
+            aria-label={`Rated ${formatStarRating(item.rating)} out of 5 stars`}
+          >
+            <StarRating value={item.rating} readonly size="xs" />
+            <span className="text-[9px] font-mono font-bold text-amber-700/85">
+              {formatStarRating(item.rating)}/5
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -226,10 +239,17 @@ export function SortableLibraryCard({
           isDragging ? 'z-0' : 'z-10'
         }`}
       >
-        {/* Keep empty layout slot without background ghost/shadow while card floats */}
+        {/* Dashed target outline showing exact drop space without background shadow */}
         {isDragging ? (
-          <div className="opacity-0 pointer-events-none">
-            <LibraryCardVisual item={item} index={index} isReorderMode={true} />
+          <div className="relative pointer-events-none">
+            <div className="opacity-0">
+              <LibraryCardVisual item={item} index={index} isReorderMode={true} />
+            </div>
+            <div className="absolute inset-x-0 top-0 aspect-[2/3] rounded-2xl border-2 border-dashed border-[#10175b]/45 bg-[#10175b]/[0.025] flex items-center justify-center p-4">
+              <span className="text-[9px] font-black uppercase tracking-[0.22em] text-[#10175b]/50 text-center">
+                Place Here
+              </span>
+            </div>
           </div>
         ) : (
           <LibraryCardVisual item={item} index={index} isReorderMode={true} />

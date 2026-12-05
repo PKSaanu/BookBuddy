@@ -386,6 +386,7 @@ export async function getLibraryData(userId: string) {
       maxPage: highestPage,
       isCompleted: Boolean(item.isCompleted),
       completedAt: item.completedAt ? item.completedAt.toISOString() : null,
+      rating: isBook && 'rating' in item ? (item.rating ?? null) : null,
       sortOrder: item.sortOrder ?? null,
     };
   };

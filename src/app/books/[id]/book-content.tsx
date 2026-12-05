@@ -3,13 +3,14 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconNotes, IconChevronRight, IconTrash, IconArrowLeft, IconEdit, IconBook, IconLoader, IconFileUpload, IconMessageChatbot, IconChevronLeft, IconChevronDown, IconArrowsDiagonalMinimize2, IconCheck, IconCircleCheck } from '@tabler/icons-react';
+import { StarRating, formatStarRating, getRatingLabel } from '@/components/star-rating';
 import Link from 'next/link';
 import TranslationPanel from './translation-panel';
 import CurationList from './curation-list';
 import BookNotes from './book-notes';
 import { DeleteBookButton } from './delete-book-button';
 import { EditBookModal } from './edit-book-modal';
-import { getBookNotes, removeBookFile, touchBookAccess, setBookCompleted } from '@/actions/books';
+import { getBookNotes, removeBookFile, touchBookAccess, setBookCompleted, rateBook } from '@/actions/books';
 import dynamic from 'next/dynamic';
 import BookChat from './book-chat';
 import ExportRibbon from '@/components/export-ribbon';
@@ -43,6 +44,7 @@ interface BookContentProps {
     currentPage?: number | null;
     isCompleted?: boolean;
     completedAt?: Date | null;
+    rating?: number | null;
     aiDescription?: string | null;
     createdAt: Date;
   };
@@ -164,20 +166,24 @@ export default function BookContent({
     }
   };
 
-  const handleToggleCompleted = async (nextCompleted?: boolean) => {
+  const [isSavingRating, setIsSavingRating] = useState(false);
+
+  const handleToggleCompleted = async (nextCompleted?: boolean, rating?: number | null) => {
     const targetState = typeof nextCompleted === 'boolean' ? nextCompleted : !currentBook.isCompleted;
     setIsTogglingCompleted(true);
     try {
-      const res = await setBookCompleted(book.id, targetState);
+      const res = await setBookCompleted(book.id, targetState, targetState ? rating : undefined);
       if (res.success) {
         setCurrentBook((prev) => ({
           ...prev,
           isCompleted: targetState,
           completedAt: targetState ? new Date() : null,
+          ...(targetState && res.rating !== undefined ? { rating: res.rating } : {}),
         }));
         if (targetState) {
+          const ratingNote = res.rating ? ` (${res.rating}/5 stars)` : '';
           toast.success(
-            `Well done completing “${currentBook.title}”! Every word you gathered stays ready in your vault for spaced recall.`,
+            `Well done completing “${currentBook.title}”${ratingNote}! Every word you gathered stays ready in your vault for spaced recall.`,
             'Congratulations, Scholar!',
             4200,
             'trophy'
@@ -191,6 +197,31 @@ export default function BookContent({
       }
     } finally {
       setIsTogglingCompleted(false);
+    }
+  };
+
+  const handleInlineRate = async (nextRating: number | null) => {
+    if (isSavingRating) return;
+    const prevRating = currentBook.rating ?? null;
+    if (prevRating === nextRating) return;
+    setCurrentBook((prev) => ({ ...prev, rating: nextRating }));
+    setIsSavingRating(true);
+    try {
+      const res = await rateBook(book.id, nextRating);
+      if (res.success) {
+        toast.success(
+          nextRating
+            ? `Rated “${currentBook.title}” ${formatStarRating(nextRating)} out of 5 stars.`
+            : 'Book rating cleared.',
+          'Rating Saved',
+          2600
+        );
+      } else {
+        setCurrentBook((prev) => ({ ...prev, rating: prevRating }));
+        toast.error(res.error || 'Failed to save rating.', 'Save Failed', 3500);
+      }
+    } finally {
+      setIsSavingRating(false);
     }
   };
 
@@ -289,7 +320,7 @@ export default function BookContent({
 
                 <button
                   type="button"
-                  onClick={() => handleToggleCompleted()}
+                  onClick={() => setIsFinishModalOpen(true)}
                   disabled={isTogglingCompleted}
                   title={currentBook.isCompleted ? 'Marked as finished — click to reopen' : 'Mark book as finished'}
                   className={`inline-flex items-center gap-1.5 px-3 md:px-4 py-1.5 rounded-full text-[10px] md:text-[11px] font-black uppercase tracking-widest transition-all duration-300 border-2 shadow-sm cursor-pointer ${
@@ -390,6 +421,73 @@ export default function BookContent({
                 </div>
               </div>
 
+              {currentBook.isCompleted && (
+                <div className="mt-5 w-full sm:w-fit rounded-2xl bg-white/90 border border-slate-200/80 px-3.5 py-3 sm:px-4 sm:py-2.5 shadow-2xs flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#10175b]/60">
+                      Your Rating
+                    </span>
+                    <span
+                      className={`sm:hidden text-[11px] font-bold ${
+                        currentBook.rating ? 'text-amber-600' : 'text-slate-400'
+                      }`}
+                    >
+                      {currentBook.rating
+                        ? `${formatStarRating(currentBook.rating)}/5 • ${getRatingLabel(currentBook.rating)}`
+                        : 'Tap stars for .5'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between sm:justify-start gap-2">
+                    <StarRating
+                      value={currentBook.rating}
+                      onChange={handleInlineRate}
+                      disabled={isSavingRating}
+                      size="md"
+                    />
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={isSavingRating || !currentBook.rating}
+                        onClick={() =>
+                          handleInlineRate(
+                            currentBook.rating && currentBook.rating > 0.5
+                              ? currentBook.rating - 0.5
+                              : null
+                          )
+                        }
+                        aria-label="Decrease rating by 0.5"
+                        className="h-7 px-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-[10px] font-mono font-bold transition-colors disabled:opacity-35 cursor-pointer"
+                      >
+                        -0.5
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSavingRating || (currentBook.rating ?? 0) >= 5}
+                        onClick={() =>
+                          handleInlineRate(Math.min(5, (currentBook.rating ?? 0) + 0.5))
+                        }
+                        aria-label="Increase rating by 0.5"
+                        className="h-7 px-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-[10px] font-mono font-bold transition-colors disabled:opacity-35 cursor-pointer"
+                      >
+                        +0.5
+                      </button>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`hidden sm:inline text-xs font-bold whitespace-nowrap ${
+                      currentBook.rating ? 'text-amber-600' : 'text-slate-400'
+                    }`}
+                  >
+                    {currentBook.rating
+                      ? `${formatStarRating(currentBook.rating)}/5 • ${getRatingLabel(currentBook.rating)}`
+                      : 'Unrated'}
+                  </span>
+                </div>
+              )}
+
               <AnimatePresence initial={false}>
                 {currentBook.aiDescription && isDescriptionOpen && (
                   <motion.div
@@ -414,7 +512,7 @@ export default function BookContent({
             totalPages={effectiveTotalPages}
             itemType="book"
             isSubmitting={isTogglingCompleted}
-            onMarkFinished={() => handleToggleCompleted(true)}
+            onMarkFinished={() => setIsFinishModalOpen(true)}
             onDismiss={() => setIsPromptDismissed(true)}
           />
 
@@ -567,11 +665,12 @@ export default function BookContent({
       <FinishConfirmModal
         isOpen={isFinishModalOpen}
         onClose={() => setIsFinishModalOpen(false)}
-        onConfirm={() => handleToggleCompleted()}
+        onConfirm={(rating) => handleToggleCompleted(undefined, rating)}
         title={currentBook.title}
         itemType="book"
         isCompleted={Boolean(currentBook.isCompleted)}
         isSubmitting={isTogglingCompleted}
+        initialRating={currentBook.rating ?? null}
       />
     </div>
 

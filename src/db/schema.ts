@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, varchar, integer, serial, boolean, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, varchar, integer, real, serial, boolean, index } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -30,6 +30,7 @@ export const books = pgTable('books', {
   currentPage: integer('current_page').default(1),
   isCompleted: boolean('is_completed').default(false).notNull(),
   completedAt: timestamp('completed_at'),
+  rating: real('rating'),
   sortOrder: integer('sort_order'),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
   lastOpenedAt: timestamp('last_opened_at'),

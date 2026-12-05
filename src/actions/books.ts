@@ -19,6 +19,7 @@ import {
   getBookNotes as getBookNotesQuery,
   updateBookCurrentPage,
   toggleBookCompletion as toggleBookCompletionQuery,
+  updateBookRating as updateBookRatingQuery,
   clearBookFile,
   touchBookLastOpened,
 } from '@/db/queries';
@@ -206,20 +207,69 @@ export async function saveLibraryOrder(
   }
 }
 
-export async function setBookCompleted(bookId: string, isCompleted: boolean) {
+function isValidHalfStarRating(rating: number): boolean {
+  return (
+    typeof rating === 'number' &&
+    Number.isFinite(rating) &&
+    rating >= 0.5 &&
+    rating <= 5 &&
+    Number.isInteger(rating * 2)
+  );
+}
+
+export async function setBookCompleted(
+  bookId: string,
+  isCompleted: boolean,
+  rating?: number | null
+) {
   const session = await getSession();
   if (!session?.id) return { error: 'Unauthorized' };
 
+  if (rating !== undefined && rating !== null && !isValidHalfStarRating(rating)) {
+    return { error: 'Rating must be between 0.5 and 5 stars in 0.5 increments' };
+  }
+
   try {
-    const updated = await toggleBookCompletionQuery(bookId, session.id as string, isCompleted);
+    const updated = await toggleBookCompletionQuery(
+      bookId,
+      session.id as string,
+      isCompleted,
+      isCompleted ? rating : undefined
+    );
     if (!updated) return { error: 'Book not found' };
 
     revalidatePath(`/books/${bookId}`);
     revalidatePath('/library');
     revalidatePath('/dashboard');
-    return { success: true, isCompleted: updated.isCompleted, completedAt: updated.completedAt };
+    return {
+      success: true,
+      isCompleted: updated.isCompleted,
+      completedAt: updated.completedAt,
+      rating: updated.rating,
+    };
   } catch (error) {
     return { error: 'Failed to update completion status' };
+  }
+}
+
+export async function rateBook(bookId: string, rating: number | null) {
+  const session = await getSession();
+  if (!session?.id) return { error: 'Unauthorized' };
+
+  if (rating !== null && !isValidHalfStarRating(rating)) {
+    return { error: 'Rating must be between 0.5 and 5 stars in 0.5 increments' };
+  }
+
+  try {
+    const updated = await updateBookRatingQuery(bookId, session.id as string, rating);
+    if (!updated) return { error: 'Book not found' };
+
+    revalidatePath(`/books/${bookId}`);
+    revalidatePath('/library');
+    revalidatePath('/dashboard');
+    return { success: true, rating: updated.rating };
+  } catch (error) {
+    return { error: 'Failed to save rating' };
   }
 }
 
